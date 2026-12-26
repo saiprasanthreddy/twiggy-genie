@@ -5,11 +5,11 @@ Area | Max | Files | Verification | Evidence and remaining issues
 ---|---|---|---|---
 Identity and data | 10 | app/db.py, main.py | python -m pytest | Signup, login, isolation and logout pass. SQLite and Docker PostgreSQL 16 verified
 Commerce | 15 | app/commerce.py | python -m pytest | Cart, replacement, cancellation and timeline exercised. Single address and restaurant
-MCP | 20 | app/server.py | python tests/smoke.py | Eight tools discovered and called locally. Public HTTPS and other assistants pending
+MCP | 20 | app/server.py | python tests/smoke.py | All eight tools passed over public HTTPS with the MCP SDK. Other assistants untested
 Agent | 20 | app/agent.py | python -m evaluations.run | Real graph and MCP. Hosted model planning unverified. Rules have limited vocabulary and last-turn memory
 Guardrails | 15 | app/commerce.py | python -m pytest tests/test_storage.py | Expiry, closed venue, changed price and injected descriptions checked. Natural language cannot capture every safety constraint
 Evaluation | 10 | evaluations/run.py | python -m evaluations.run | 39/40 official, 54/54 extra. One verified impossible cap and one scripted follow-up. Automated predicates do not prove all semantic requirements
-Engineering | 10 | Dockerfile, render.yaml, .github | python scripts/check.py tests/browser.py | Chrome, Ruff and mypy passed. Docker and PostgreSQL tested. CI and uptime unverified
+Engineering | 10 | Dockerfile, render.yaml, .github | python scripts/check.py tests/browser.py | Chrome, Ruff and mypy passed. Docker and PostgreSQL tested. GitHub Actions passed. Continuous availability unverified
 Bonus | 30 | app/agent.py, web.py | python -m pytest | Basic Hinglish, context ranking, previous order and status updates. Group cart, voice workflow, streamed ranking and dashboard implemented. Provider access and physical recording unverified. No weather feed
 
 ## Phases
@@ -27,10 +27,13 @@ Bonus | 30 | app/agent.py, web.py | python -m pytest | Basic Hinglish, context r
 - [x] 11 Evaluation — 94 cases measured
 - [x] 12 QA — Local suite passed
 - [ ] 13 Hardening — Partial, further security review needed
-- [ ] 14 Release — Docker verified, public deployment pending
+- [x] 14 Release — Docker deployed on Render Free and verified over HTTPS
 - [x] 15 Docs — Written
 - [ ] 16 Interview — Guide written, rehearsal pending
 - [ ] 17 Audit — Local review only
 
 ## Release gaps
 No uptime guarantee or competition submission. No paid services used. Use DEPLOYMENT.md and SUBMISSION_CHECKLIST.md. Graph responses use Python templates over tool facts. Hosted models are limited to proposing search parameters. There is no full free-form conversation engine. Compare by value streams a model ranking. Core checkout text stays deterministic. Address text does not trigger geocoding. Retention and shared throttling need operational review.
+## Render verification, 26 December 2026
+
+[Deployment](https://twiggy-genie-imdd.onrender.com) at 7edc488 passed both health endpoints, catalog counts, authentication enforcement, all eight MCP calls, and a Neon cancellation check. Headless Chrome verified signup, chat, checkout, cancellation, mobile layout, group creation and closure, logout, and local dictation with simulated microphone input. Synthetic test records were removed. Hosted model keys are omitted. Free instances can sleep.

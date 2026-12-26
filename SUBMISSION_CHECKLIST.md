@@ -3,10 +3,13 @@
 - [x] Local SDK, Chrome, regression tests and measured evaluation exports
 - [x] Verify PostgreSQL and Docker build
 - [ ] Verify live Gemini calls and pricing with authorized credentials
-- [ ] Review public redistribution rights and secrets. Create an authorized public GitHub repository after 21 December 2026 at 00:00 IST
-- [ ] Deploy over HTTPS and confirm availability through 31 January 2027
+- [ ] Review dataset redistribution terms before submission
+- [x] Check ignored secrets and create an authorized public GitHub repository after 21 December 2026 at 00:00 IST
+- [x] Deploy over HTTPS and verify Chrome signup, checkout, token creation and all MCP tools
+- [ ] Monitor availability through 31 January 2027
 - [ ] Verify a new browser login, POST /api/eval/token, /mcp and all tools from another network
-- [ ] Add real links to README, rehearse the demo and review the final URLs before locking submission by 27 December 2026 at 23:59 IST
+- [x] Add real links to README
+- [ ] Rehearse the demo and review the final URLs before locking submission by 27 December 2026 at 23:59 IST
 - [ ] Owner submits the entry
 
 ## Three-line description

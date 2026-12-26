@@ -1,4 +1,9 @@
 # Twiggy Genie
+
+[Open the demo](https://twiggy-genie-imdd.onrender.com) · [API docs](https://twiggy-genie-imdd.onrender.com/docs) · [Readiness](https://twiggy-genie-imdd.onrender.com/health/ready) · [CI](https://github.com/saiprasanthreddy/twiggy-genie/actions)
+
+Render Free may take a minute to wake up. The demo uses rules for chat and local English dictation. Use fictional details for testing.
+
 A Python food-ordering simulator for six Indian cities. Ask for a meal in chat, browse menus, review the final price and track an order. An external assistant can use the same commerce service over MCP. No real deliveries or payments.
 
 ![Landing](docs/welcome.png)
