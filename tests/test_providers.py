@@ -49,7 +49,14 @@ async def test_timeout(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "proposal", [{}, {"query": "delightful"}, {"diet": "nonveg"}, {"query": "meal"}]
+    "proposal",
+    [
+        {},
+        {"query": "delightful"},
+        {"query": "delightful", "scope": "dish"},
+        {"diet": "nonveg"},
+        {"query": "meal"},
+    ],
 )
 async def test_vague_search_asks_before_catalog_access(proposal):
     async def call(name, **kw):

@@ -525,7 +525,9 @@ async def act(s):
                     f["max_spice"] = old["spice_level"] - 1
             # A model may return an adjective as a name, or supply only a default diet.
             meaningful = any(
-                v for k, v in f.items() if k != "query" and not (k == "diet" and v == "nonveg")
+                v
+                for k, v in f.items()
+                if k not in ("query", "scope") and not (k == "diet" and v == "nonveg")
             )
             named = catalog_terms.intersection(re.findall("[a-z]+", f.get("query", "").lower()))
             if (
