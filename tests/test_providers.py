@@ -55,7 +55,7 @@ async def test_vague_search_asks_before_catalog_access(proposal):
         dict(
             action="search",
             text="anything delightful",
-            filters=agent.grounded_filters({}, proposal),
+            filters=agent.grounded_filters({}, proposal, "anything delightful"),
             call=call,
             quantity=1,
             previous={},
@@ -69,7 +69,20 @@ async def test_vague_search_asks_before_catalog_access(proposal):
 def test_meal_description_keeps_restrictions_and_dish_names():
     parsed = {"allergens": ["soy"], "budget": 250, "diet": "veg"}
     result = agent.grounded_filters(
-        parsed, {"query": "vegetarian breakfast", "budget": 400, "diet": "nonveg"}
+        parsed,
+        {"query": "vegetarian breakfast", "budget": 400, "diet": "nonveg"},
+        "vegetarian breakfast",
     )
     assert result == parsed
-    assert agent.grounded_filters(parsed, {"query": "masala dosa"})["query"] == "masala dosa"
+    assert (
+        agent.grounded_filters(parsed, {"query": "masala dosa"}, "find masala dosas")["query"]
+        == "masala dosa"
+    )
+
+
+def test_model_cannot_pick_an_unrequested_dish_or_cuisine():
+    limits = {"diet": "veg", "budget": 325}
+    assert (
+        agent.grounded_filters(limits, {"query": "lasagna", "cuisine": "Italian"}, "a vegetarian lunch")
+        == limits
+    )

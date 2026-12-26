@@ -137,9 +137,18 @@ catalog_terms = words | {
 meal_terms = {"dinner", "lunch", "breakfast", "snack", "meal", "food", "dishes", "dish"}
 
 
-def grounded_filters(parsed, proposed):
+def grounded_filters(parsed, proposed, text):
     """Separate meal/diet descriptions from names. Never invent a default search constraint."""
     proposal = dict(proposed)
+
+    # Recommendations belong in the catalog results, never in the search constraints.
+    def terms(value):
+        return {w.removesuffix("s") for w in re.findall(r"\w+", value.casefold())}
+
+    supplied = terms(text)
+    for field in ("query", "cuisine"):
+        if field in proposal and not terms(proposal[field]) <= supplied:
+            proposal.pop(field)
     query = proposal.get("query", "").lower().split()
     descriptors = meal_terms | {
         "vegetarian",
@@ -194,7 +203,11 @@ async def plan(s):
                         parameters={
                             "type": "object",
                             "properties": {
-                                k: {"type": v}
+                                k: (
+                                    {"type": v, "enum": ["veg", "nonveg", "jain", "eggetarian"]}
+                                    if k == "diet"
+                                    else {"type": v}
+                                )
                                 for k, v in dict(
                                     query="string",
                                     cuisine="string",
@@ -230,7 +243,7 @@ async def plan(s):
             ).model_dump(exclude_unset=True)
             f = s["filters"]
             return dict(
-                filters=grounded_filters(f, proposed),
+                filters=grounded_filters(f, proposed, s["text"]),
                 usage=res.get("usage", {}),
                 model=model,
             )
