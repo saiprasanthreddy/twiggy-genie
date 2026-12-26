@@ -1,0 +1,236 @@
+import asyncio
+import logging
+import secrets
+import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import Field
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from .agent import respond
+from .commerce import Profile, Result, Strict, execute, tools
+from .db import dishes, engine, messages, secret, seed, users, venues
+from .groups import install
+from .server import identity, mcp, transport
+from .web import mount
+
+
+@asynccontextmanager
+async def life(app):
+    await seed()
+    async with mcp.session_manager.run():
+        yield
+    await engine.dispose()
+
+
+app = FastAPI(title="Twiggy Commerce", lifespan=life)
+hasher = PasswordHasher()
+rates: dict[tuple, deque] = defaultdict(deque)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    logging.warning("Validation failed: %s", [(x["loc"], x["type"]) for x in exc.errors()])
+    return JSONResponse(
+        {"detail": "Check input fields, city, supported allergies and password length."}, 422
+    )
+
+
+@app.exception_handler(Exception)
+async def internal(request, exc):
+    logging.error('{"error":"%s"}', type(exc).__name__)
+    return JSONResponse({"detail": "Service unavailable"}, 500)
+
+
+async def authenticate(request: Request):
+    kind, _, raw = request.headers.get("authorization", "").partition(" ")
+    try:
+        if kind.lower() != "bearer":
+            raise jwt.InvalidTokenError()
+        payload = jwt.decode(raw, secret, algorithms=["HS256"], options={"require": ["exp", "sub", "v"]})
+        async with engine.connect() as c:
+            version = await c.scalar(select(users.c.version).where(users.c.id == payload["sub"]))
+        if version is None or version != payload["v"]:
+            raise jwt.InvalidTokenError()
+        return payload["sub"]
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "Sign in again") from None
+
+
+@app.middleware("http")
+async def guard(request, call_next):
+    path = request.url.path
+    if path.startswith(("/api/", "/mcp")):
+        key = (
+            request.client.host if request.client else "local",
+            path if path in ("/api/login", "/api/signup", "/api/eval/token") else "other",
+        )
+        q = rates[key]
+        now = time.monotonic()
+        while q and q[0] < now - 60:
+            q.popleft()
+        if len(q) >= (180 if key[1] == "/api/eval/token" else 30 if key[1] != "other" else 6000):
+            return JSONResponse({"detail": "Try again shortly"}, 429)
+        q.append(now)
+    if path.rstrip("/") == "/mcp":
+        try:
+            uid = await authenticate(request)
+        except HTTPException:
+            return JSONResponse(
+                {"detail": "Bearer required"}, 401, headers={"WWW-Authenticate": "Bearer"}
+            )
+        token = identity.set(uid)
+        try:
+            return await call_next(request)
+        finally:
+            identity.reset(token)
+    return await call_next(request)
+
+
+app.router.routes.extend(transport.routes)
+
+
+@app.get("/health/live")
+async def live():
+    return {"live": True}
+
+
+@app.get("/health/ready")
+async def ready():
+    async with engine.connect() as c:
+        for table, n in [(venues, 120), (dishes, 3000)]:
+            if await c.scalar(select(func.count()).select_from(table)) != n:
+                raise HTTPException(503, "Seed required")
+    return {"ready": True}
+
+
+class Login(Strict):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class Signup(Login):
+    profile: Profile
+
+
+def issue(uid, v=0):
+    return {
+        "token": jwt.encode(dict(sub=uid, v=v, exp=int(time.time()) + 86400), secret, algorithm="HS256")
+    }
+
+
+async def create(p, email=None, password=None):
+    uid = secrets.token_hex(16)
+    try:
+        async with engine.begin() as c:
+            await c.execute(
+                users.insert().values(id=uid, email=email, password=password, profile=p.model_dump())
+            )
+    except IntegrityError:
+        raise HTTPException(409, "Account already exists") from None
+    return issue(uid)
+
+
+@app.post("/api/eval/token")
+async def evaluation(profile: Profile):
+    return await create(profile)
+
+
+@app.post("/api/signup")
+async def signup(a: Signup):
+    return await create(a.profile, a.email.lower(), await asyncio.to_thread(hasher.hash, a.password))
+
+
+@app.post("/api/login")
+async def login(a: Login):
+    async with engine.connect() as c:
+        u = (await c.execute(select(users).where(users.c.email == a.email.lower()))).first()
+    if u:
+        try:
+            await asyncio.to_thread(hasher.verify, u.password, a.password)
+            return issue(u.id, u.version)
+        except VerificationError:
+            pass
+    raise HTTPException(401, "Invalid credentials")
+
+
+@app.post("/api/logout")
+async def logout(uid=Depends(authenticate)):
+    async with engine.begin() as c:
+        await c.execute(users.update().where(users.c.id == uid).values(version=users.c.version + 1))
+    return {"ok": True}
+
+
+@app.get("/api/profile")
+async def profile(uid=Depends(authenticate)):
+    async with engine.connect() as c:
+        return await c.scalar(select(users.c.profile).where(users.c.id == uid))
+
+
+@app.put("/api/profile")
+async def save(p: Profile, uid=Depends(authenticate)):
+    async with engine.begin() as c:
+        await c.execute(
+            users.update()
+            .where(users.c.id == uid)
+            .values(profile=p.model_dump(), cart={}, revision=users.c.revision + 1)
+        )
+    return p
+
+
+def endpoint(name, model, description):
+
+    async def call(a, uid=Depends(authenticate)) -> Result:
+        return await execute(uid, name, a)
+
+    call.__annotations__["a"] = model
+    app.post("/api/" + name, name=name, description=description)(call)
+
+
+for name, (model, description) in tools.items():
+    endpoint(name, model, description)
+
+
+@app.get("/api/messages")
+async def conversations(uid=Depends(authenticate)):
+    async with engine.connect() as c:
+        rows = (
+            (
+                await c.execute(
+                    select(messages.c.thread, messages.c.question, messages.c.answer)
+                    .where(messages.c.owner == uid)
+                    .order_by(messages.c.id.desc())
+                    .limit(50)
+                )
+            )
+            .mappings()
+            .all()
+        )
+        return list(reversed(rows))
+
+
+class Chat(Strict):
+    text: str = Field(min_length=1, max_length=600)
+    thread: str = Field("main", min_length=1, max_length=80)
+
+
+@app.post("/api/chat")
+async def chat(request: Request, a: Chat, uid=Depends(authenticate)):
+    return await respond(
+        uid, request.headers["authorization"].split()[1], await profile(uid), a.text, a.thread
+    )
+
+
+install(app, authenticate)
+app.mount("/voice", StaticFiles(directory=Path(__file__).with_name("voice_assets")), name="voice")
+mount(app)

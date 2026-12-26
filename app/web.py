@@ -1,0 +1,582 @@
+"""Server-driven NiceGUI views. No application JavaScript."""
+
+import math
+import os
+import random
+import secrets
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+from nicegui import app as gui
+from nicegui import ui
+
+from .commerce import known
+from .db import cities, production, secret
+from .group_view import panel
+from .insights import dashboard
+from .stream import compare
+from .voice import playback
+
+base = "http://127.0.0.1:" + os.getenv("PORT", "8000")
+
+
+def plate():
+    rng = random.Random(22)
+    svg = '<svg viewBox="0 0 420 420" width="100%" role="img" aria-label="Illustrated biryani bowl"><circle cx="215" cy="223" r="188" fill="#deac70"/><circle cx="207" cy="207" r="189" fill="#194d3c"/><circle cx="207" cy="207" r="175" stroke="#eab568" fill="#faf4de" stroke-width="5"/><circle cx="207" cy="207" r="155" fill="#e7a644"/>'
+    for _ in range(1200):
+        a = rng.random() * 6.283
+        r = 148 * math.sqrt(rng.random())
+        x = round(207 + r * math.cos(a))
+        y = round(207 + r * math.sin(a))
+        color = rng.choice(["#fff2bd", "#ffd26e", "#f6b94f", "#fff8dc", "#cc6220"])
+        svg += f'<ellipse rx="8" ry="2.8" fill="{color}" transform="translate({x} {y}) rotate({rng.randrange(180)})"/>'
+    for x, y in [(125, 145), (244, 301), (300, 153), (198, 216), (119, 258), (285, 218), (204, 106)]:
+        svg += f'<g transform="translate({x} {y}) rotate({x})"><rect x="-22" y="-19" width="47" height="45" rx="9" fill="#a43613"/><rect x="-22" y="-23" width="42" height="39" rx="9" fill="#ef6023"/><path d="M-15 -14h23M-15 -4h23" stroke="#ffa940" stroke-width="5"/><ellipse cx="22" cy="18" rx="18" ry="8" fill="#176441"/><ellipse cx="8" cy="34" rx="8" ry="17" fill="#438a42"/></g>'
+    return (
+        svg
+        + '<g transform="translate(320 304)"><circle r="50" fill="#749531"/><circle r="44" fill="#fff6be"/>'
+        + "".join(
+            f'<path d="M0 -4L-13 -36Q0 -42 13 -36Z" fill="#c2d754" transform="rotate({i * 45})"/>'
+            for i in range(8)
+        )
+        + "</g></svg>"
+    )
+
+
+def button(label, fn, icon=None, flat=False):
+    return ui.button(label, icon=icon, on_click=fn).props("flat" if flat else "unelevated")
+
+
+def heading(text):
+    return ui.label(text).classes("title")
+
+
+def note(text):
+    return ui.label(text).classes("muted")
+
+
+def brand():
+    with ui.row().classes("items-center gap-2"):
+        ui.icon("restaurant", size="26px", color="white").classes("bg-primary rounded-xl p-2")
+        ui.label("Twiggy Genie").classes("logo")
+
+
+def style():
+    ui.colors(primary="#c74411", secondary="#204a37")
+    ui.add_css(Path(__file__).with_name("style.css").read_text())
+
+
+def fields(p):
+    controls: dict = {}
+    controls["name"] = ui.input("Your name", value=p.get("name", ""))
+    controls["city"] = ui.select(cities, label="City", value=p.get("city", cities[0]))
+    controls["address"] = ui.input("Delivery address", value=p.get("address", ""))
+    controls["diet"] = ui.select(
+        ["veg", "jain", "eggetarian", "nonveg"], label="Diet", value=p.get("diet", "veg")
+    )
+    controls["allergens"] = ui.select(
+        sorted(known), label="Avoid allergens", multiple=True, value=p.get("allergens", [])
+    ).props("use-chips")
+    controls["budget"] = ui.number("Budget in ₹ (optional)", value=p.get("budget"), min=1, precision=0)
+    with ui.expansion("Delivery coordinates (optional)").classes("w-full"):
+        for k in ("lat", "lng"):
+            controls[k] = ui.number(k, value=p.get(k), precision=6)
+    for entry in controls.values():
+        entry.props("outlined dense").classes("w-full")
+    return lambda: {
+        k: (None if isinstance(v.value, float) and math.isnan(v.value) else v.value)
+        for k, v in controls.items()
+    }
+
+
+async def api(path, body=None, method=None):
+    headers = {"Authorization": "Bearer " + gui.storage.user.get("jwt", "")}
+    try:
+        from .main import app
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url=base, timeout=55
+        ) as c:
+            r = await c.request(
+                method or ("POST" if body is not None else "GET"),
+                "/api/" + path,
+                json=body,
+                headers=headers,
+            )
+            if r.status_code == 401 and path != "login":
+                gui.storage.user.clear()
+                ui.navigate.to("/")
+                return None
+            if r.is_error:
+                print("API failure", path, r.status_code, flush=True)
+                ui.notify(r.json().get("detail", "Request failed"), type="negative")
+                return None
+            data = r.json()
+            if isinstance(data, dict) and "ok" in data and "data" in data:
+                if not data["ok"]:
+                    ui.notify(data["message"], type="negative")
+                    return None
+                return data["data"]
+            return data
+    except (httpx.HTTPError, ValueError) as exc:
+        print(type(exc).__name__, flush=True)
+        ui.notify("Connection interrupted. Check your order history before retrying.", type="negative")
+
+
+@ui.page("/")
+def landing():
+    style()
+    if gui.storage.user.get("jwt"):
+        ui.navigate.to("/genie")
+        return
+
+    def auth(signup):
+        with ui.dialog() as dialog, ui.card().classes("w-96 max-w-full"):
+            heading("Create account" if signup else "Welcome back")
+            email = ui.input("Email").props("outlined dense").classes("w-full")
+            password = (
+                ui.input("Password · 8+ characters", password=True, password_toggle_button=True)
+                .props("outlined dense")
+                .classes("w-full")
+            )
+            if signup:
+                values = fields({})
+
+            async def submit():
+
+                send.disable()
+                try:
+                    data = dict(email=email.value, password=password.value)
+                    if signup:
+                        data["profile"] = values()
+                    result = await api("signup" if signup else "login", data)
+                    if result:
+                        gui.storage.user["jwt"] = result["token"]
+                        ui.navigate.to("/genie")
+                finally:
+                    send.enable()
+
+            send = button("Create account" if signup else "Sign in", submit).classes("w-full")
+        dialog.open()
+
+    with ui.row().classes("w-full items-center justify-between"):
+        brand()
+        button("Sign in", lambda: auth(False), "login", True)
+    with ui.element("section").classes("hero"):
+        with ui.column().classes("gap-6"):
+            ui.label("YOUR PERSONAL FOOD ASSISTANT").classes("eyebrow")
+            ui.label("What are you craving?").classes("big")
+            ui.label(
+                "Tell Genie your budget, tastes and dietary needs. Review every dish before you order."
+            ).classes("text-lg max-w-md")
+            button("Start ordering", lambda: auth(True), "arrow_forward").classes("px-6 py-3 text-base")
+        ui.html(plate(), sanitize=False).classes("w-full")
+    with ui.row().classes("w-full"):
+        for icon, title, example in [
+            ("local_fire_department", "Something spicy", "Find spicy veg food under ₹300"),
+            ("eco", "Made for you", "Jain dinner without dairy"),
+            ("schedule", "Short on time", "Order biryani within 35 minutes"),
+        ]:
+            with ui.card().classes("flex-1 min-w-60"):
+                ui.icon(icon, size="26px", color="primary")
+                ui.label(title).classes("font-bold text-lg")
+                note(example)
+
+
+@ui.page("/genie")
+async def home():
+    style()
+    if not gui.storage.user.get("jwt"):
+        ui.navigate.to("/")
+        return
+    ui.add_head_html("""
+        <script type="text/python" src="/voice/dictate.py"></script>
+        <script defer src="/voice/vosk.js"></script>
+        <script defer src="/voice/brython.js"></script>
+    """)
+    await ui.context.client.connected()
+    p = await api("profile")
+    if not p:
+        return
+    thread = gui.storage.user.get("thread", "main")
+
+    async def logout():
+        await api("logout", {})
+        gui.storage.user.clear()
+        ui.navigate.to("/")
+
+    def switch(key):
+        gui.storage.user["thread"] = key
+        ui.navigate.to("/genie")
+
+    async def show_profile():
+        with ui.dialog() as dialog, ui.card().classes("w-96 max-w-full"):
+            heading("Your preferences")
+            values = fields(p)
+            note("Saving changes clears this cart and its previews.")
+
+            async def save():
+                if await api("profile", values(), "PUT"):
+                    ui.navigate.to("/genie")
+
+            button("Save preferences", save)
+        dialog.open()
+
+    with ui.row().classes("w-full items-center justify-between"):
+        brand()
+        with ui.row().classes("items-center gap-1"):
+            button(p["city"], show_profile, "place", True)
+            button("Cart", lambda: page("Cart"), "shopping_bag")
+
+    async def change(**args):
+        if await api("add_to_cart", args) is not None:
+            ui.notify("Cart updated", type="positive")
+            await refresh()
+            if current["page"] == "Cart":
+                await page("Cart")
+
+    def dish(d, edit=False, adding=True, rules=None, portions=1):
+        with ui.column().classes("dish"):
+            with ui.row().classes("w-full justify-between items-center"):
+                ui.label(d["name"]).classes("font-bold text-base")
+                ui.label("₹" + str(d["price"])).classes("font-bold")
+            note(f"{d['restaurant']} · ★ {d['rating']} · {d['eta']} min")
+            note(
+                f"{d['veg_type']} {'· Jain' if d['jain_friendly'] else ''} · Spice {d['spice_level']}/5 · Prep {d['prep_minutes']} min"
+            )
+            note("Listed allergens — " + (", ".join(d["allergens"]) or "none listed"))
+            k = d["id"]
+            if edit:
+                q = d["quantity"]
+                with ui.row().classes("items-center gap-1"):
+                    button(
+                        "",
+                        lambda: change(
+                            operation="set" if q > 1 else "remove", dish_id=k, quantity=max(1, q - 1)
+                        ),
+                        "remove",
+                        True,
+                    )
+                    ui.label(str(q))
+                    button("", lambda: change(operation="set", dish_id=k, quantity=q + 1), "add", True)
+                    button("", lambda: change(operation="remove", dish_id=k), "delete_outline", True)
+            elif adding:
+                with ui.row():
+                    button("Add", lambda: change(dish_id=k, quantity=portions, **(rules or {})), "add")
+                    button("Menu", lambda: menu(d), "restaurant_menu", True)
+            else:
+                note(f"Quantity {d.get('quantity', 1)}")
+
+    async def menu(d):
+        data = await api("get_menu", dict(restaurant_id=d["restaurant_id"]))
+        if data:
+            with ui.dialog() as dialog, ui.card().classes("w-[520px] max-w-full"):
+                heading(d["restaurant"])
+                note(d["cuisine"] + " · " + d["open_hours"])
+                for row in data["items"]:
+                    dish(row)
+            dialog.open()
+
+    async def review():
+        data = await api("preview_order", {})
+        if not data:
+            return
+        with ui.dialog() as dialog, ui.card().classes("w-[500px] max-w-full"):
+            heading("Review your order")
+            for d in data["items"]:
+                dish(d, adding=False)
+            note(f"{data['address']}, {data['city']} · {data['eta']} min")
+            note("Diet and listed allergens checked. " + data["warning"])
+            heading(f"Total ₹{data['total']}")
+            extra = (
+                ui.checkbox("I separately approve this order over ₹2,000")
+                if data["high_value"]
+                else None
+            )
+
+            async def confirm():
+                if extra is not None and not extra.value:
+                    ui.notify("Additional approval required")
+                    return
+                submit.disable()
+                result = await api(
+                    "place_order",
+                    dict(confirmation_id=data["confirmation_id"], confirm_high_value=data["high_value"]),
+                )
+                dialog.close()
+                await refresh()
+                if result:
+                    await page("Orders")
+
+            submit = button("Confirm order", confirm, "check")
+            button("Go back", dialog.close, flat=True)
+        dialog.open()
+
+    def cart(data):
+        heading("Your cart")
+        if not data["items"]:
+            note("Add a dish to start your order.")
+            return
+        for d in data["items"]:
+            dish(d, True)
+        cap = data["filters"]["budget"]
+        if cap:
+            ui.linear_progress(value=min(data["total"] / cap, 1), show_value=False)
+            note(f"Budget ₹{cap}")
+        note(f"Subtotal ₹{data['subtotal']} · {data['eta']} min")
+        heading(f"Total ₹{data['total']}")
+        button("Review order", review, "receipt_long").classes("w-full")
+        button("Clear cart", lambda: change(operation="clear"), flat=True)
+
+    async def refresh():
+        data = await api("view_cart", {})
+        side.clear()
+        with side:
+            if data:
+                cart(data)
+            else:
+                button("Reset unavailable cart", lambda: change(operation="clear"))
+
+    async def cancel(oid):
+        if await api("cancel_order", dict(order_id=oid)):
+            await page("Orders")
+
+    async def reorder(order):
+        for line in order["items"]:
+            if not await api("add_to_cart", dict(dish_id=line["id"], quantity=line["quantity"])):
+                break
+        await refresh()
+        await page("Cart")
+
+    async def orders():
+        data = await api("track_order", {})
+        if not data:
+            return
+        if not data["orders"]:
+            note("Your orders will appear here.")
+        for o in data["orders"]:
+            with ui.card().classes("w-full"):
+                ui.label(o["status"].replace("_", " ")).classes("text-green-800 font-bold")
+                note(o["order_id"] + " · ₹" + str(o["total"]))
+                note(" → ".join(i["status"] for i in o["history"]))
+                for d in o["items"]:
+                    ui.label(f"{d['quantity']} × {d['name']}")
+                button("Reorder", lambda row=o: reorder(row), flat=True)
+                if o["status"] in ("PLACED", "ACCEPTED"):
+                    button("Cancel order", lambda oid=o["order_id"]: cancel(oid), flat=True)
+
+    def answer(q, a):
+        ui.label(q).classes("question")
+        note(" → ".join(x["tool"].replace("_", " ") for x in a["trace"]) + " · " + a["model"])
+        ui.label(a["text"]).classes("font-bold text-lg")
+        for d in a["data"].get("items", []):
+            dish(
+                d,
+                adding=a["kind"] in ("suggest", "alternatives"),
+                portions=a["data"].get("quantity", 1),
+                rules={
+                    k: v
+                    for k, v in a["filters"].items()
+                    if k in ("diet", "budget", "max_minutes", "allergens")
+                },
+            )
+        if os.getenv("GEMINI_API_KEY"):
+            if a["kind"] == "suggest":
+                compare(a["data"]["items"])
+            button("Listen", lambda: playback(a["text"]), "volume_up", True)
+        if a["kind"] == "preview":
+            note(f"{a['data']['address']} · {a['data']['eta']} min · " + a["data"]["warning"])
+            button("Review order", review)
+        if a["kind"] == "order":
+            note(a["data"]["order_id"] + " · " + a["data"]["status"])
+
+    async def conversation():
+        rows = await api("messages") or []
+        heading(f"Hello, {p['name']}")
+        hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
+        meal = (
+            "breakfast" if hour < 11 else "lunch" if hour < 16 else "snacks" if hour < 19 else "dinner"
+        )
+        note("Ideas for " + meal + " · " + p["diet"] + " · " + p["city"])
+        with ui.row().classes("gap-1"):
+            for prompt in ["Spicy under ₹300", "Recommend " + meal, "Order my usual"]:
+                button(prompt, lambda msg=prompt: send(msg), flat=True)
+        feed = ui.column().classes("w-full")
+        with feed:
+            for row in rows:
+                if row["thread"] == thread:
+                    answer(row["question"], row["answer"])
+
+        async def send(text):
+            if not text.strip() or not submit.enabled:
+                return
+            submit.disable()
+            busy.visible = True
+            try:
+                from starlette.requests import Request
+
+                from .agent import respond
+                from .main import authenticate
+
+                token = gui.storage.user.get("jwt", "")
+                req = Request(
+                    {"type": "http", "headers": [(b"authorization", ("Bearer " + token).encode())]}
+                )
+                uid = await authenticate(req)
+
+                def emit(step):
+                    progress.text = step["tool"].replace("_", " ").capitalize() + (
+                        " ✓" if step["ok"] else " failed"
+                    )
+
+                result = await respond(uid, token, p, text[:600], thread, emit)
+                if result:
+                    with feed:
+                        answer(text, result)
+                    await refresh()
+                    entry.run_method("focus")
+            except Exception as exc:
+                import logging
+
+                logging.warning("Chat interrupted %s", type(exc).__name__)
+                ui.notify("Chat interrupted. Check orders or sign in again.", type="negative")
+            finally:
+                submit.enable()
+                busy.visible = False
+                progress.text = ""
+
+        progress = note("")
+        busy = ui.spinner()
+        busy.visible = False
+        ui.label("").classes("dictation-status").props('role="status" aria-live="polite"')
+        with ui.row().classes("w-full items-center no-wrap composer"):
+            entry = (
+                ui.element("input")
+                .classes("genie-entry flex-1 min-w-0 px-2 py-3 text-base")
+                .props(
+                    'placeholder="Ask Genie for a dish…" aria-label="Message" autocomplete="off" maxlength=600'
+                )
+            )
+            entry.on("twiggy-submit", lambda event: send(event.args["detail"]), ["detail"])
+            ui.button(icon="mic").props('flat aria-label="Voice input" aria-pressed="false"').classes(
+                "genie-mic"
+            )
+            submit = ui.button(icon="send").classes("genie-send").props('unelevated aria-label="Send"')
+
+    async def explore():
+        heading("Explore " + p["city"])
+        q = ui.input("Restaurant, cuisine or dish").props("outlined dense").classes("w-full")
+        with ui.row():
+            budget = ui.number("Max ₹", min=1).classes("w-24")
+            eta = ui.number("Max minutes", min=1).classes("w-28")
+            sort = ui.select(["rating", "eta", "price"], value="rating", label="Sort by").classes("w-28")
+
+        async def find(offset=0):
+            data = await api(
+                "search_restaurants",
+                dict(
+                    query=q.value,
+                    max_price=budget.value,
+                    max_minutes=eta.value,
+                    sort=sort.value,
+                    offset=offset,
+                ),
+            )
+            if not data:
+                return
+            results.clear()
+            with results:
+                note(str(data["count"]) + " matches")
+                for d in data["items"]:
+                    dish(d)
+                with ui.row():
+                    if offset:
+                        button("Previous", lambda: find(offset - 10))
+                    if offset + 10 < data["count"]:
+                        button("Next", lambda: find(offset + 10))
+
+        button("Search", lambda: find(), "search")
+        results = ui.column().classes("w-full")
+        await find()
+
+    current = {"page": "Chat"}
+
+    async def page(name):
+        current["page"] = name
+        middle.clear()
+        with middle:
+            if name == "Chat":
+                await conversation()
+            elif name == "Explore":
+                await explore()
+            elif name == "Results":
+                dashboard()
+            elif name == "Group":
+                await panel(api, refresh, heading, note, button)
+            elif name == "Cart":
+                data = await api("view_cart", {})
+                if data:
+                    cart(data)
+            elif name == "Orders":
+                heading("My orders")
+                await orders()
+            else:
+                heading("Conversations")
+                seen = set()
+                for row in reversed(await api("messages") or []):
+                    if row["thread"] not in seen:
+                        button(row["question"][:55], lambda key=row["thread"]: switch(key), flat=True)
+                        seen.add(row["thread"])
+                if not seen:
+                    note("No conversations yet.")
+
+    with ui.element("div").classes("shell"):
+        with ui.column().classes("rail"):
+            button("New chat", lambda: switch(secrets.token_hex(8)), "add")
+            for name, icon in [
+                ("Chat", "auto_awesome"),
+                ("Explore", "travel_explore"),
+                ("Orders", "receipt_long"),
+                ("History", "history"),
+                ("Group", "groups"),
+                ("Results", "insights"),
+            ]:
+                button(name, lambda n=name: page(n), icon, True)
+            button("Profile", show_profile, "person", True)
+            button("Log out", logout, "logout", True)
+        middle = ui.column().classes("w-full")
+        side = ui.card().classes("sidecart w-full")
+    live = note("")
+
+    async def tick():
+        data = await api("track_order", {})
+        if data and data["orders"]:
+            last = data["orders"][0]
+            value = (
+                last["order_id"]
+                + " · "
+                + last["status"]
+                + " · ETA "
+                + datetime.fromtimestamp(
+                    last["estimated_at"], timezone(timedelta(hours=5, minutes=30))
+                ).strftime("%H:%M IST")
+            )
+            if live.text != value:
+                live.text = value
+                if current["page"] == "Orders":
+                    await page("Orders")
+
+    await refresh()
+    await page("Group" if gui.storage.user.get("join") else "Chat")
+    ui.timer(8, tick)
+
+
+def mount(app):
+    ui.run_with(
+        app,
+        title="Twiggy Genie",
+        storage_secret=secret,
+        session_middleware_kwargs=dict(https_only=production, same_site="lax"),
+        show_welcome_message=False,
+    )

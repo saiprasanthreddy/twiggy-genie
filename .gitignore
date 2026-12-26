@@ -1,0 +1,13 @@
+.env
+.venv/
+.python/
+.bootstrap/
+.cache/
+.nicegui/
+*.db*
+__pycache__/
+.*_cache/
+*.log
+datasets/source.zip
+*.pyc
+.local/

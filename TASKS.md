@@ -1,0 +1,18 @@
+- [x] 0 Dataset — Verified locally
+- [x] 1 Foundation — Verified locally
+- [ ] 2 Storage — SQLite and PostgreSQL verified
+- [x] 3 Identity — Local tests passed
+- [x] 4 Commerce — Core paths passed
+- [ ] 5 MCP — SDK passed locally, HTTPS pending
+- [ ] 6 Safety — Negative tests passed, broader review pending
+- [ ] 7 Agent — Rules verified, providers pending
+- [x] 8 Web — Chrome paths passed
+- [ ] 9 Experience — Partial, live tool events and tracking
+- [ ] 10 Extras — Group tests passed, live voice pending
+- [x] 11 Evaluation — 94 cases measured
+- [x] 12 QA — Local suite passed
+- [ ] 13 Hardening — Partial, further security review needed
+- [ ] 14 Release — Docker verified, public deployment pending
+- [x] 15 Docs — Written
+- [ ] 16 Interview — Guide written, rehearsal pending
+- [ ] 17 Audit — Local review only

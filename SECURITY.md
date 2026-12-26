@@ -1,0 +1,6 @@
+# Trust boundaries
+Never expose .env, .nicegui, databases, browser state or private logs. Use HTTPS, a strong random JWT_SECRET and an exact PUBLIC_HOST. JWT expiry is 24 hours. Logout invalidates prior sessions. A missing development secret rotates at restart. NiceGUI stores bearer state server-side, keyed by a session cookie. Use test identities only.
+
+The evaluation route intentionally issues isolated identities without credentials. Per-process throttling protects public endpoints but is not distributed. Add edge limits, request-size limits, cleanup of expired records, privacy retention rules and abuse monitoring before an open launch. The demo has no payments, fulfilment or password recovery.
+
+Only registered tools execute. Descriptions are excluded from results. The provider sees user text, not passwords or tokens. Treat natural language as fallible. Save allergies in the profile and check the preview. Unlisted ingredients, manufacturing cross-contact and ambiguous descriptions cannot be verified. Never use this simulator for medical safety decisions. A client holding a bearer token can control its own cart and attest to consent. Do not give untrusted assistants a token.

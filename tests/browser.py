@@ -1,0 +1,73 @@
+import os
+import secrets
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+Path("docs").mkdir(exist_ok=True)
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel="chrome", headless=True)
+    page = browser.new_page(viewport=dict(width=1350, height=900))
+    page.set_default_timeout(30000)
+    page.on("pageerror", lambda e: print(str(e)[:200]))
+    page.goto(os.environ["BASE_URL"])
+
+    def click(text):
+        page.get_by_text(text, exact=True).last.click()
+
+    def shot(name):
+        page.wait_for_timeout(800)
+        page.screenshot(path="docs/" + name + ".png", full_page=True)
+
+    try:
+        page.get_by_text("Start ordering").wait_for()
+        shot("welcome")
+        click("Start ordering")
+        for label, val in [
+            ("Email", secrets.token_hex(6) + "@example.org"),
+            ("Password", "DemoPass123"),
+            ("Your name", "Asha"),
+            ("Delivery address", "Market Road"),
+        ]:
+            page.get_by_label(label).first.fill(val)
+        page.wait_for_timeout(1200)
+        page.get_by_role("button", name="Create account").click()
+        page.get_by_text("Hello, Asha").wait_for()
+        entry = page.get_by_placeholder("Ask Genie for a dish…")
+        entry.fill(
+            "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
+        )
+        entry.press("Enter")
+        page.get_by_text("Review order", exact=True).first.wait_for()
+        shot("chat")
+        click("Review order")
+        click("Confirm order")
+        page.get_by_text("Cancel order", exact=True).wait_for()
+        shot("orders")
+        click("Cancel order")
+        page.get_by_text("CANCELLED", exact=True).first.wait_for()
+        click("Explore")
+        page.get_by_text("Search", exact=True).wait_for()
+        page.set_viewport_size(dict(width=390, height=844))
+        page.wait_for_timeout(1000)
+        assert page.locator("body").evaluate("(el)=>el.scrollWidth <= window.innerWidth")
+        page.screenshot(path="docs/mobile.png")
+        click("Group")
+        click("Start group")
+        page.get_by_text("Private invitation", exact=True).wait_for()
+        click("Close")
+        click("Close group")
+        page.get_by_text("Start group", exact=True).wait_for()
+        click("Results")
+        page.get_by_text("Evaluation results", exact=True).wait_for()
+        click("Chat")
+        page.get_by_label("Voice input").wait_for()
+        assert not page.locator('input[type="file"]').count()
+        click("Log out")
+        page.get_by_text("Start ordering").wait_for()
+        print("Browser checkout passed")
+    except Exception:
+        print(page.url, page.locator("body").inner_text()[-450:])
+        raise
+    finally:
+        browser.close()

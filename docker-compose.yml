@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_DB: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U twiggy"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pg:/var/lib/postgresql/data
+  web:
+    build: .
+    env_file: .env
+    environment:
+      TWIGGY_DATABASE_URL: ${TWIGGY_COMPOSE_URL:-postgresql+asyncpg://twiggy:${POSTGRES_PASSWORD}@db:5432/twiggy}
+      PORT: 8000
+    depends_on:
+      db:
+        condition: service_healthy
+    # Keep idle cloud databases asleep. Use /health/ready for manual DB checks.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=5)"]
+      interval: 30s
+      timeout: 6s
+      start_period: 60s
+      retries: 3
+    ports: ["127.0.0.1:8000:8000"]
+volumes:
+  pg:
