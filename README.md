@@ -10,6 +10,8 @@ Render Free may take a minute to wake up. Gemini proposes search filters, with G
 
 A Python food-ordering simulator for six Indian cities. Ask for a meal in chat, browse menus, review the final price and track an order. An external assistant can use the same commerce service over MCP. No real deliveries or payments.
 
+[Live evaluation report · 39/40, one simulated follow-up, zero detected violations](evaluations/live/README.md) · [All 40 traces](evaluations/live/official.json) · [CSV](evaluations/live/official.csv)
+
 ![Landing](docs/welcome.png)
 
 ## Neon configuration

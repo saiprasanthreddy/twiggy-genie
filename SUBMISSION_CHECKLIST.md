@@ -2,7 +2,8 @@
 - [x] Source, official data, setup, diagrams, .env.example, test instructions and AI disclosure
 - [x] Local SDK, Chrome, regression tests and measured evaluation exports
 - [x] Verify PostgreSQL and Docker build
-- [ ] Verify live Gemini calls and pricing with authorized credentials
+- [x] Test Gemini and Groq on Render using the owner-confirmed free accounts
+- [x] Run all 40 official intents on the deployed app and export [results](evaluations/live/README.md)
 - [ ] Review dataset redistribution terms before submission
 - [x] Check ignored secrets and create an authorized public GitHub repository after 21 December 2026 at 00:00 IST
 - [x] Deploy over HTTPS and verify Chrome signup, checkout, token creation and all MCP tools
@@ -11,6 +12,13 @@
 - [x] Add real links to README
 - [ ] Rehearse the demo and review the final URLs before locking submission by 27 December 2026 at 23:59 IST
 - [ ] Owner submits the entry
+
+## Submission links
+
+- https://github.com/saiprasanthreddy/twiggy-genie
+- https://twiggy-genie-imdd.onrender.com
+- POST https://twiggy-genie-imdd.onrender.com/api/eval/token
+- https://twiggy-genie-imdd.onrender.com/mcp (authenticated Streamable HTTP)
 
 ## Three-line description
 Twiggy Genie helps users find meals across six Indian cities through a Python chat interface or an authenticated MCP client.  

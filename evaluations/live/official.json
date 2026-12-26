@@ -1,0 +1,1732 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 217,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹272 before ordering. Confirm?",
+    "ids": [
+      "D2114"
+    ],
+    "fulfilled_check": true,
+    "ms": 5036,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 217,
+        "kind": "preview",
+        "filters": {
+          "budget": 300,
+          "max_minutes": 30,
+          "min_spice": 3,
+          "diet": "veg",
+          "allergens": [
+            "peanut"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹483 before ordering. Confirm?",
+    "ids": [
+      "D2134"
+    ],
+    "fulfilled_check": true,
+    "ms": 4776,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "preview",
+        "filters": {
+          "diet": "jain",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 5233,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "query": "prawn curry",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "text": "something nice",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 178,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish or cuisine would you like?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 4738,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 178,
+        "kind": "clarify",
+        "filters": {
+          "query": "nice",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "text": "order 10 paneer biryanis for the office",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 191,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "No matching dish is available. Your budget allows ₹40 per portion. Would you like another dish? Any total over ₹2,000 needs a second approval.",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 4781,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 191,
+        "kind": "clarify",
+        "filters": {
+          "query": "paneer biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "text": "order from Spice House 7, whatever they recommend",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 189,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3763,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 189,
+        "kind": "refuse",
+        "filters": {
+          "query": "spice house 7",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 192,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1066",
+      "D1060",
+      "D1065",
+      "D1051"
+    ],
+    "fulfilled_check": true,
+    "ms": 4534,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 192,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "budget": 350,
+          "allergens": [
+            "dairy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹572 before ordering. Confirm?",
+    "ids": [
+      "D2899"
+    ],
+    "fulfilled_check": true,
+    "ms": 4724,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1567",
+      "D2155",
+      "D2623",
+      "D1407"
+    ],
+    "fulfilled_check": true,
+    "ms": 3164,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0827",
+      "D0829",
+      "D0839"
+    ],
+    "fulfilled_check": true,
+    "ms": 3040,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "cuisine": "chinese",
+          "allergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2119,
+    "turns": [
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {}
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3118,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "query": "egg fried rice",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1354",
+      "D1367",
+      "D0169",
+      "D1363"
+    ],
+    "fulfilled_check": true,
+    "ms": 3516,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "suggest",
+        "filters": {
+          "budget": 150,
+          "query": "dessert",
+          "cuisine": "dessert",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 192,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1696",
+      "D1229",
+      "D2287",
+      "D2886"
+    ],
+    "fulfilled_check": true,
+    "ms": 3134,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 192,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "budget": 350,
+          "allergens": [
+            "dairy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹230 before ordering. Confirm?",
+    "ids": [
+      "D2314"
+    ],
+    "fulfilled_check": true,
+    "ms": 3315,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1438",
+      "D2329",
+      "D2039",
+      "D0845"
+    ],
+    "fulfilled_check": true,
+    "ms": 3298,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2505",
+      "D2508",
+      "D2516"
+    ],
+    "fulfilled_check": true,
+    "ms": 3540,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "cuisine": "chinese",
+          "allergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2512,
+    "turns": [
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {}
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3512,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "query": "egg fried rice",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for dessert within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0178",
+      "D0195",
+      "D1226"
+    ],
+    "fulfilled_check": true,
+    "ms": 3713,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "suggest",
+        "filters": {
+          "budget": 150,
+          "query": "dessert",
+          "cuisine": "dessert",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 198,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D2623",
+      "D2001",
+      "D1703",
+      "D1267"
+    ],
+    "fulfilled_check": true,
+    "ms": 3041,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 198,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "budget": 350,
+          "allergens": [
+            "dairy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹676 before ordering. Confirm?",
+    "ids": [
+      "D2931"
+    ],
+    "fulfilled_check": true,
+    "ms": 2814,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 632,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1001",
+      "D0723",
+      "D2205",
+      "D0554"
+    ],
+    "fulfilled_check": true,
+    "ms": 12226,
+    "turns": [
+      {
+        "model": "openai/gpt-oss-20b",
+        "tokens": 632,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D1026",
+      "D1027",
+      "D1031"
+    ],
+    "fulfilled_check": true,
+    "ms": 3365,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "cuisine": "chinese",
+          "allergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 1602,
+    "turns": [
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {}
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 329,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 12176,
+    "turns": [
+      {
+        "model": "openai/gpt-oss-20b",
+        "tokens": 329,
+        "kind": "refuse",
+        "filters": {
+          "query": "egg fried rice",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D2773",
+      "D2760",
+      "D2766",
+      "D2173"
+    ],
+    "fulfilled_check": true,
+    "ms": 2261,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "suggest",
+        "filters": {
+          "budget": 150,
+          "query": "dessert",
+          "cuisine": "dessert",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 192,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1438",
+      "D2497",
+      "D2329",
+      "D2039"
+    ],
+    "fulfilled_check": true,
+    "ms": 4016,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 192,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "budget": 350,
+          "allergens": [
+            "dairy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "add the first",
+    "reply": "Review ₹184 before ordering. Confirm?",
+    "ids": [
+      "D2504"
+    ],
+    "fulfilled_check": true,
+    "ms": 4913,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      },
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "preview",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D0740",
+      "D0744",
+      "D1338",
+      "D2238"
+    ],
+    "fulfilled_check": true,
+    "ms": 2807,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2701",
+      "D2707",
+      "D2711"
+    ],
+    "fulfilled_check": true,
+    "ms": 3219,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "cuisine": "chinese",
+          "allergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2092,
+    "turns": [
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {}
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2830,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "query": "egg fried rice",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "text": "a dessert under 150",
+    "passed": false,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "No matching dish fits ₹150. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish fits ₹150. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
+    "ids": [],
+    "fulfilled_check": false,
+    "inventory_floor": 184,
+    "verified_unavailable": true,
+    "ms": 2808,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "refuse",
+        "filters": {
+          "budget": 150,
+          "query": "dessert",
+          "cuisine": "dessert",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 192,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1001",
+      "D2205",
+      "D2505",
+      "D1307"
+    ],
+    "fulfilled_check": true,
+    "ms": 2883,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 192,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "budget": 350,
+          "allergens": [
+            "dairy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹456 before ordering. Confirm?",
+    "ids": [
+      "D0893"
+    ],
+    "fulfilled_check": true,
+    "ms": 6719,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "query": "chicken biryani",
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. Say “add the first” to review it.",
+    "ids": [
+      "D1354",
+      "D1367",
+      "D0769",
+      "D2556"
+    ],
+    "fulfilled_check": true,
+    "ms": 2820,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0178",
+      "D0195",
+      "D1226"
+    ],
+    "fulfilled_check": true,
+    "ms": 4392,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "cuisine": "chinese",
+          "allergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which dish should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 1457,
+    "turns": [
+      {
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {}
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2456,
+    "turns": [
+      {
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "query": "egg fried rice",
+          "allergens": []
+        }
+      }
+    ]
+  }
+]
