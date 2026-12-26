@@ -1,7 +1,10 @@
 """Single authority for API and MCP operations. All prices in whole rupees."""
 
+import hashlib
+import json
 import math
 import os
+import re
 import secrets
 import time
 from typing import Any, Literal
@@ -9,7 +12,20 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select
 
-from .db import center, cities, dishes, engine, logs, orders, previews, users, venues
+from .db import (
+    center,
+    cities,
+    dishes,
+    engine,
+    logs,
+    official_dishes,
+    official_venues,
+    orders,
+    previews,
+    receipts,
+    users,
+    venues,
+)
 
 Diet = Literal["veg", "jain", "nonveg", "eggetarian"]
 known = {"peanut", "tree_nut", "dairy", "soy", "gluten", "egg", "shellfish"}
@@ -69,6 +85,7 @@ class Profile(Constraints):
 
 
 class Search(Constraints):
+    scope: Literal["auto", "dish", "restaurant", "cuisine"] = "auto"
     query: str = Field("", max_length=120)
     city: str | None = None
     restaurant_id: str | None = None
@@ -90,6 +107,20 @@ class Menu(Search):
 
 
 class Change(Constraints):
+    operation_id: str | None = Field(None, min_length=1, max_length=128)
+    expected_revision: int | None = Field(None, ge=0)
+    additional: dict[str, int] | None = Field(None, max_length=49)
+
+    @field_validator("additional", mode="before")
+    @classmethod
+    def validate_lines(cls, value):
+        if value is not None and (
+            not isinstance(value, dict)
+            or any(type(n) is not int or not 1 <= n <= 50 for n in value.values())
+        ):
+            raise ValueError("Invalid additional quantities")
+        return value
+
     operation: Literal["add", "set", "replace", "remove", "clear"] = "add"
     dish_id: str | None = None
     replace_id: str | None = None
@@ -169,6 +200,7 @@ async def catalog(c, p, ids=None, restaurant_id=None):
     stmt = (
         select(
             *[col for col in dishes.c if col.name not in ("created_at", "updated_at")],
+            *[r[k].label("source_" + k) for k in ("description", "price_band")],
             r.name.label("restaurant"),
             r.cuisine,
             r.is_open,
@@ -187,7 +219,63 @@ async def catalog(c, p, ids=None, restaurant_id=None):
         stmt = stmt.where(r.id == restaurant_id)
     loc = center(p["city"]) if p["lat"] is None else (p["lat"], p["lng"])
     for row in (await c.execute(stmt)).mappings():
+        row = dict(row)
+        dish = official_dishes.get(row["id"])
+        venue = official_venues.get(row["restaurant_id"])
+        fields = dict(
+            id="restaurant_id",
+            rating="restaurant_rating",
+            name="restaurant",
+            description="source_description",
+            price_band="source_price_band",
+        )
+        require(
+            dish
+            and venue
+            and all(row[k] == v for k, v in dish.items())
+            and all(row[fields.get(k, k)] == v for k, v in venue.items()),
+            "Catalogue record unavailable",
+        )
+        row.pop("source_description")
+        row.pop("source_price_band")
         yield dict(row, eta=row["prep_minutes"] + travel(loc[0], loc[1], row["lat"], row["lng"]))
+
+
+def tokens(text):
+    parts = re.findall(r"[\w]+", text.casefold().replace("'s", ""))
+    return [w.removesuffix("s") if len(w) > 3 else w for w in parts]
+
+
+dish_terms = {w for row in official_dishes.values() for w in tokens(row["name"])}
+venue_names = {r["name"].casefold() for r in official_venues.values()}
+cuisines = {r["cuisine"].casefold() for r in official_venues.values()}
+
+
+def matches(row, scope, query):
+    q = query.strip().casefold()
+    if not q:
+        return True
+    if q in (row["id"].casefold(), row["restaurant_id"].casefold()):
+        return True
+    terms = tokens(q)
+    if not terms:
+        return False
+    if scope == "auto":
+        if q in venue_names:
+            scope = "restaurant"
+        elif set(terms) & dish_terms:
+            scope = "dish"
+        elif q in cuisines:
+            scope = "cuisine"
+        else:
+            scope = "any"
+    fields = (
+        ["name", "restaurant", "cuisine"] if scope == "any" else ["name" if scope == "dish" else scope]
+    )
+    return any(
+        all(any(w == v or (len(w) >= 3 and v.startswith(w)) for v in tokens(row[k])) for w in terms)
+        for k in fields
+    )
 
 
 async def discover(c, p, a):
@@ -207,8 +295,7 @@ async def discover(c, p, a):
             continue
         if a.cuisine.lower() not in d["cuisine"].lower():
             continue
-        text = " ".join(d[k] for k in ("name", "restaurant", "cuisine", "id", "restaurant_id")).lower()
-        if not all(w in text for w in a.query.lower().split()):
+        if not matches(d, a.scope, a.query):
             continue
         hits.append(d)
     hits.sort(key=lambda d: (-d["rating"] if a.sort == "rating" else d[a.sort], d["price"], d["id"]))
@@ -308,6 +395,34 @@ async def run(c, u, a):
     update = users.update().where(users.c.id == u.id)
     if isinstance(a, Change):
         lines = dict(u.cart.get("lines", {}))
+        fingerprint = hashlib.sha256(
+            json.dumps(a.model_dump(exclude={"expected_revision"}), sort_keys=True).encode()
+        ).hexdigest()
+        if a.operation_id:
+            receipt = (
+                await c.execute(
+                    select(receipts).where(
+                        receipts.c.owner == u.id, receipts.c.operation_id == a.operation_id
+                    )
+                )
+            ).first()
+            if receipt:
+                require(receipt.payload == fingerprint, "Operation ID already used for a different edit")
+                require(
+                    receipt.after_revision == u.revision and receipt.lines == lines,
+                    "Cart changed since that edit. Refresh before continuing.",
+                )
+                return Result(
+                    message="Already applied",
+                    data=dict(await summary(c, p, u.cart), revision=u.revision),
+                )
+        require(
+            a.expected_revision is None or a.expected_revision == u.revision,
+            "Cart changed. Refresh before continuing.",
+        )
+        require(
+            not a.additional or (a.operation == "add" and a.dish_id not in a.additional), "Invalid batch"
+        )
         key = a.dish_id
         if a.operation == "clear":
             lines.clear()
@@ -322,13 +437,26 @@ async def run(c, u, a):
                 require(key and key not in lines, "Specify a different replacement")
             if a.operation != "remove":
                 lines[key] = (lines.get(key, 0) if a.operation == "add" else 0) + a.quantity
+        for extra, qty in (a.additional or {}).items():
+            lines[extra] = lines.get(extra, 0) + qty
         cart = dict(lines=lines, rules=combine(u.cart.get("rules", {}), a.model_dump())) if lines else {}
         data = await summary(c, p, cart)
         await c.execute(update.values(cart=cart, revision=u.revision + 1))
-        return Result(message="Cart updated", data=data)
+        if a.operation_id:
+            await c.execute(
+                receipts.insert().values(
+                    owner=u.id,
+                    operation_id=a.operation_id,
+                    payload=fingerprint,
+                    before_revision=u.revision,
+                    after_revision=u.revision + 1,
+                    lines=lines,
+                )
+            )
+        return Result(message="Cart updated", data=dict(data, revision=u.revision + 1))
     data = await summary(c, p, u.cart)
     if isinstance(a, Empty):
-        return Result(message="Cart", data=data)
+        return Result(message="Cart", data=dict(data, revision=u.revision))
     require(data["items"], "Cart is empty")
     now = time.time()
     if isinstance(a, Confirm):
@@ -383,12 +511,12 @@ class Preview(Strict):
 tools = {
     "search_restaurants": (
         Search,
-        "Find matching dishes with restaurant details. Use query for names, structured filters for constraints. Prices in INR.",
+        "Find matching dishes with restaurant details. Use scope=dish for food and restaurant for venue names, structured filters for constraints. Prices in INR.",
     ),
     "get_menu": (Menu, "Show matching menu for Rxxx with dietary labels, allergens and ETA."),
     "add_to_cart": (
         Change,
-        "Edit one restaurant cart. For replace give old dish_id and new replace_id. Include budget and restrictions.",
+        "Edit one restaurant cart. For replace give old dish_id and new replace_id. Include budget and restrictions. Reuse operation_id on retries. Additional maps other dish IDs to quantities for an atomic add.",
     ),
     "view_cart": (Empty, "Inspect current items, delivery, checks and total."),
     "preview_order": (

@@ -1,6 +1,7 @@
 """Relational store and validated catalogue import."""
 
 import asyncio
+import hashlib
 import json
 import os
 import secrets
@@ -103,6 +104,15 @@ users = table(
     C("cart", JSON, default=dict),
     C("revision", Integer, default=0),
 )
+receipts = table(
+    "cart_receipts",
+    C("owner", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    C("operation_id", String(128), primary_key=True),
+    C("payload", String(64), nullable=False),
+    C("before_revision", Integer, nullable=False),
+    C("after_revision", Integer, nullable=False),
+    C("lines", JSON, nullable=False),
+)
 groups = table(
     "group_carts",
     pk(),
@@ -179,11 +189,29 @@ logs = table(
 source = Path(__file__).resolve().parents[1] / "datasets/twiggy_genie_v1"
 
 
+manifest = json.loads(Path(__file__).with_name("catalog.sha256.json").read_bytes())
+
+
 def read(name):
-    return json.loads((source / (name + ".json")).read_text(encoding="utf8"))
+    raw = (source / (name + ".json")).read_bytes().replace(b"\r\n", b"\n")
+    if name in manifest and hashlib.sha256(raw).hexdigest() != manifest[name]:
+        raise ValueError(f"Unverified source: {name}")
+    return json.loads(raw)
 
 
 restaurants = read("restaurants")
+official_venues = {r["id"]: r for r in restaurants}
+official_dishes = {r["id"]: r for r in read("dishes")}
+
+
+async def verify_catalog(c):
+    for table, expected in [(venues, official_venues), (dishes, official_dishes)]:
+        fields = list(next(iter(expected.values())))
+        rows = (await c.execute(select(*(table.c[k] for k in fields)))).mappings().all()
+        if len(rows) != len(expected) or any(dict(r) != expected.get(r["id"]) for r in rows):
+            raise ValueError(f"Official catalogue mismatch: {table.name}")
+
+
 cities = sorted({r["city"] for r in restaurants})
 
 
@@ -216,6 +244,7 @@ async def seed():
             if await c.scalar(select(func.count()).select_from(t)) != n:
                 raise ValueError("Unexpected " + t.name + " count")
             print(t.name, n, "inserted", len(missing))
+        await verify_catalog(c)
 
 
 if __name__ == "__main__":

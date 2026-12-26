@@ -5,6 +5,8 @@ import httpx
 import pytest
 
 from app import agent, voice
+from app.commerce import travel
+from app.db import center, official_dishes, official_venues
 from app.stream import ranking
 
 
@@ -17,7 +19,10 @@ async def test_stream(monkeypatch):
         lines = ["data: " + json.dumps({"choices": [{"delta": {"content": c}}]}) for c in chunks]
         return httpx.Response(200, text="\n".join(lines))
 
-    items = [dict(id=k, price=25, rating=4, eta=20, spice_level=2) for k in ["D0001", "D0002"]]
+    items = []
+    for d in list(official_dishes.values())[:2]:
+        v = official_venues[d["restaurant_id"]]
+        items.append(dict(d, eta=d["prep_minutes"] + travel(*center(v["city"]), v["lat"], v["lng"])))
     async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
         assert [d["id"] async for d in ranking(items, client)] == ["D0002", "D0001"]
 

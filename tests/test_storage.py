@@ -50,8 +50,14 @@ async def test_checkout_guards(monkeypatch):
     await blocked(cid)
     cid = await review()
     async with engine.begin() as c:
-        await c.execute(db.dishes.update().where(db.dishes.c.id == a["id"]).values(price=a["price"] + 1))
+        other = next(d for d in db.official_dishes.values() if d["price"] != a["price"])
+        await c.execute(db.dishes.update().where(db.dishes.c.id == a["id"]).values(price=other["price"]))
     await blocked(cid)
+    assert not (await perform("preview_order")).ok
+    with pytest.raises(ValueError, match="catalogue mismatch"):
+        await db.seed()
+    async with engine.begin() as c:
+        await c.execute(db.dishes.update().where(db.dishes.c.id == a["id"]).values(price=a["price"]))
     cid = await review()
     async with engine.begin() as c:
         await c.execute(db.venues.update().where(db.venues.c.id == "R001").values(is_open=False))

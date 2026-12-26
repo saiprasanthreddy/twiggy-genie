@@ -11,6 +11,7 @@ import httpx
 from nicegui import app as gui
 from nicegui import ui
 
+from .cart_checks import batch, verified
 from .commerce import known
 from .db import cities, production, secret
 from .group_view import panel
@@ -229,12 +230,37 @@ async def home():
             button(p["city"], show_profile, "place", True)
             button("Cart", lambda: page("Cart"), "shopping_bag")
 
+    editing = False
+
     async def change(**args):
-        if await api("add_to_cart", args) is not None:
-            ui.notify("Cart updated", type="positive")
-            await refresh()
+        nonlocal editing
+        if editing:
+            return
+        editing = True
+        try:
+            before = await api("view_cart", {})
+            if not before and args.get("operation") != "clear":
+                return
+            if before:
+                args["expected_revision"] = before["revision"]
+            args["operation_id"] = secrets.token_hex(16)
+            result = await api("add_to_cart", args)
+            updated = await refresh()
+            if (
+                result
+                and updated
+                and (
+                    (before and verified(before, args, result, updated))
+                    or (not before and result == updated and not updated["items"])
+                )
+            ):
+                ui.notify("Cart updated", type="positive")
+            elif result:
+                ui.notify("Cart update could not be verified. Check your cart.", type="warning")
             if current["page"] == "Cart":
                 await page("Cart")
+        finally:
+            editing = False
 
     def dish(d, edit=False, adding=True, rules=None, portions=1):
         with ui.column().classes("dish"):
@@ -264,18 +290,18 @@ async def home():
             elif adding:
                 with ui.row():
                     button("Add", lambda: change(dish_id=k, quantity=portions, **(rules or {})), "add")
-                    button("Menu", lambda: menu(d), "restaurant_menu", True)
+                    button("Menu", lambda: menu(d, rules), "restaurant_menu", True)
             else:
                 note(f"Quantity {d.get('quantity', 1)}")
 
-    async def menu(d):
-        data = await api("get_menu", dict(restaurant_id=d["restaurant_id"]))
+    async def menu(d, rules=None):
+        data = await api("get_menu", dict(restaurant_id=d["restaurant_id"], **(rules or {})))
         if data:
             with ui.dialog() as dialog, ui.card().classes("w-[520px] max-w-full"):
                 heading(d["restaurant"])
                 note(d["cuisine"] + " · " + d["open_hours"])
                 for row in data["items"]:
-                    dish(row)
+                    dish(row, rules=rules)
             dialog.open()
 
     async def review():
@@ -337,16 +363,14 @@ async def home():
                 cart(data)
             else:
                 button("Reset unavailable cart", lambda: change(operation="clear"))
+        return data
 
     async def cancel(oid):
         if await api("cancel_order", dict(order_id=oid)):
             await page("Orders")
 
     async def reorder(order):
-        for line in order["items"]:
-            if not await api("add_to_cart", dict(dish_id=line["id"], quantity=line["quantity"])):
-                break
-        await refresh()
+        await change(**batch(order["items"]))
         await page("Cart")
 
     async def orders():
@@ -370,10 +394,14 @@ async def home():
         ui.label(q).classes("question")
         note(" → ".join(x["tool"].replace("_", " ") for x in a["trace"]) + " · " + a["model"])
         ui.label(a["text"]).classes("font-bold text-lg")
+        if a["data"].get("candidates"):
+            note("Matching options")
+            for row in a["data"]["candidates"]:
+                note(f"{row['name']} · {row['restaurant']} · ₹{row['price']} · ★ {row['rating']}")
         for d in a["data"].get("items", []):
             dish(
                 d,
-                adding=a["kind"] in ("suggest", "alternatives"),
+                adding=a["kind"] in ("suggest", "alternatives") or bool(a["data"].get("alternative")),
                 portions=a["data"].get("quantity", 1),
                 rules={
                     k: v
@@ -440,7 +468,10 @@ async def home():
                 import logging
 
                 logging.warning("Chat interrupted %s", type(exc).__name__)
-                ui.notify("Chat interrupted. Check orders or sign in again.", type="negative")
+                await refresh()
+                ui.notify(
+                    "Chat interrupted. Check your cart and orders before retrying.", type="negative"
+                )
             finally:
                 submit.enable()
                 busy.visible = False
@@ -489,7 +520,14 @@ async def home():
             with results:
                 note(str(data["count"]) + " matches")
                 for d in data["items"]:
-                    dish(d)
+                    dish(
+                        d,
+                        rules={
+                            k: v
+                            for k, v in {"budget": budget.value, "max_minutes": eta.value}.items()
+                            if v
+                        },
+                    )
                 with ui.row():
                     if offset:
                         button("Previous", lambda: find(offset - 10))

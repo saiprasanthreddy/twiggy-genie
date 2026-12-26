@@ -7,7 +7,7 @@ async def options(call, filters, quantity, total):
     }
     words = filters.get("query", "").split()
     queries = words if 1 < len(words) <= 4 else []
-    if filters.get("cuisine"):
+    if filters.get("cuisine") or (words and len(words) == 1):
         queries.append("")
     for query in queries:
         response = await call("search_restaurants", **criteria, query=query, sort="price", limit=50)

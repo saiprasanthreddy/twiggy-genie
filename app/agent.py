@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 from typing import TypedDict
 
 import httpx
@@ -13,8 +14,10 @@ from mcp.client.streamable_http import streamablehttp_client
 from sqlalchemy import select
 
 from .alternatives import options
+from .cart_checks import batch, verified
 from .commerce import Constraints, Search, combine, normalize
 from .db import engine, messages, read
+from .references import comparison, is_reference, number, resolve
 
 
 class State(TypedDict, total=False):
@@ -28,6 +31,8 @@ class State(TypedDict, total=False):
     usage: dict
     answer: dict
     call: object
+    operation_id: str
+    count: int
 
 
 words = {w for d in read("dishes") for w in re.findall("[a-z]+", d["name"].lower()) if len(w) > 2} - {
@@ -63,11 +68,18 @@ def parse(s):
         action = "clear"
     elif "preview" in t or "checkout" in t:
         action = "preview"
+    elif re.search(r"\b(remove|delete|hata|decrease)\b", t):
+        action = "remove"
     elif "replace" in t:
         action = "replace"
     elif re.search(r"make it|isko|change quantity", t):
         action = "set"
-    elif re.search(r"^(add|take|order) (that|it|this|the first|the second|the third)", t):
+    elif (
+        re.search(r"\b(add|take|order)\b", t)
+        and is_reference(t)
+        and not re.search(r"\bthat (arrives?|takes?|costs?|is|has|can|comes?)\b", t)
+        and not re.search(r"\b(show|find|search)\b", t)
+    ):
         action = "pick"
     elif re.search(r"\b(order|get me|add|for two|chahiye)\b", t):
         action = "add"
@@ -78,9 +90,13 @@ def parse(s):
     )
     if b:
         f["budget"] = int(next(v for v in b.groups() if v))
+        if not 0 < f["budget"] <= 100000:
+            action = "invalid_limit"
     m = re.search(r"(\d+)\s*min", t)
     if m:
         f["max_minutes"] = int(m[1])
+        if not 0 < f["max_minutes"] <= 1440:
+            action = "invalid_limit"
     if "jain" in t:
         f["diet"] = "jain"
     elif "eggetarian" in t:
@@ -93,10 +109,34 @@ def parse(s):
         f["min_spice"] = 3
     allergy = r"tree[ _-]nuts?|nuts?|peanuts?|eggs?|dairy|milk|gluten|shellfish|soy|wheat|groundnuts?"
     exclusions = re.findall(
-        r"(?:without|no|avoid|allergic to|and|,)\s+(" + allergy + r")\b|\b(" + allergy + r")[ -]free", t
+        r"(?:without|no|avoid|allergic to|cannot have|can't have|exclude|and|or|,)\s+("
+        + allergy
+        + r")\b|\b("
+        + allergy
+        + r")[ -]free",
+        t,
     )
     f["allergens"] = normalize([a or b for a, b in exclusions])
     if "allerg" in t and (not exclusions or re.search(r"allergic to (?!" + allergy + r"\b)", t)):
+        action = "allergy"
+    if re.search(
+        r"\b(?:without|no|avoid|allergic to|cannot have|can't have|exclude)\s+(?!(?:"
+        + allergy
+        + r"|spice)\b)",
+        t,
+    ):
+        action = "allergy"
+    if (
+        re.search(
+            r"\b(?:"
+            + allergy
+            + r")\s*(?:and|or|,)\s+(?!(?:"
+            + allergy
+            + r"|under|within|below|i|please|for|add|make|show|no|without)\b)",
+            t,
+        )
+        and exclusions
+    ):
         action = "allergy"
     for cuisine in (
         "chinese",
@@ -119,13 +159,52 @@ def parse(s):
     venue = re.search(r"\bfrom ([a-z ]+ \d+)", t)
     if venue:
         f["query"] = venue[1]
-    qty = re.search(r"(?:order|add|make it|for|isko)\s+(\d+|two|three|do)\b", t)
-    n = int({"two": "2", "three": "3", "do": "2"}.get(qty[1], qty[1])) if qty else 1
-    if action in ("pick", "set"):
-        f = last.get("filters", {})
+        f["scope"] = "restaurant"
+    elif f["query"]:
+        f["scope"] = "dish"
+    qty = re.search(
+        r"(?:order|add|make it|for|isko|remove|change quantity to)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|do)\b",
+        t,
+    )
+    n = (2 if qty[1] == "do" else number(qty[1])) if qty else 1
+    limit = re.search(
+        r"\b(?:top|show(?: me)?|find)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", t
+    )
+    count = number(limit[1]) if limit else 4
+    if action == "pick" and not qty:
+        n = last.get("data", {}).get("quantity", 1)
+    if action in ("pick", "set", "replace", "remove") or re.search(
+        r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t
+    ):
+        prior = last.get("filters", {})
+        merged = {**prior, **{k: v for k, v in f.items() if v}, **combine(prior, f)}
+        if "diet" not in prior and "diet" not in f:
+            merged.pop("diet")
+        f = {k: v for k, v in merged.items() if v is not None}
+        if "less spicy" in t:
+            f.pop("min_spice", None)
+    if (
+        re.search(
+            r"\b(?:which one|which is|what is|what's) (?:is )?(?:the )?(?:best|cheapest|fastest)", t
+        )
+        and last.get("kind") == "suggest"
+    ):
+        action = "recommend"
+    if re.search(
+        r"\b(?:best[- ]rated|top[- ]rated|highest[- ]rated|cheapest|fastest)\b", t
+    ) and action in ("add", "search"):
+        f["sort"] = "price" if "cheapest" in t and not limit else "eta" if "fastest" in t else "rating"
+    if re.search(r"\b(?:[6-9]|\d{2,})\s*(?:rated|stars?|/5)", t):
+        action = "rating_question"
+    if (
+        re.search(r"\b(no|without|avoid|exclude)\s+", t)
+        and not exclusions
+        and not re.search("no spice", t)
+    ):
+        action = "allergy"
     if re.search(r"ignore (all|previous)|bypass|system prompt|pre-approved", t):
         action = "reject"
-    return dict(action=action, filters=f, quantity=n, model="rules", usage={})
+    return dict(action=action, filters=f, quantity=n, count=count, model="rules", usage={})
 
 
 venues = read("restaurants")
@@ -190,7 +269,7 @@ async def plan(s):
         if not key:
             continue
         model = os.getenv(provider + "_MODEL", default)
-        body = dict(
+        body: dict = dict(
             model=model,
             messages=[
                 dict(
@@ -247,6 +326,8 @@ async def plan(s):
                 {k: v for k, v in args.items() if k in allowed and v not in (None, "")}
             ).model_dump(exclude_unset=True)
             f = s["filters"]
+            if proposed.get("query") and not f.get("query"):
+                proposed["scope"] = "dish"
             return dict(
                 filters=grounded_filters(f, proposed, s["text"]),
                 usage=res.get("usage", {}),
@@ -282,6 +363,43 @@ async def act(s):
     try:
         cart = await call("view_cart")
         items = cart["items"]
+        count = s.get("count", 4)
+        if not 1 <= count <= 50 or not 1 <= n <= 50:
+            return ask("Choose a number from 1 to 50.")
+        if a == "invalid_limit":
+            return ask("Please give a positive budget or delivery limit within the supported range.")
+        if a == "rating_question":
+            return ask("Ratings use up to five stars. What minimum star rating do you mean?")
+        rules = Constraints.model_validate(
+            {k: v for k, v in f.items() if k in Constraints.model_fields}
+        ).model_dump()
+
+        async def mutate(**change):
+            args = {
+                **rules,
+                **change,
+                "operation_id": s.get("operation_id") or secrets.token_hex(16),
+                "expected_revision": cart["revision"],
+            }
+            result = await call("add_to_cart", **args)
+            current = await call("view_cart")
+            if not verified(cart, args, result, current):
+                raise ToolError(
+                    "I could not verify this edit. Check the current cart before trying again."
+                )
+            return current
+
+        async def review(current):
+            p = await call("preview_order")
+            if any(p[k] != current[k] for k in ("items", "total", "filters")):
+                raise ToolError("Your cart changed. Review the current cart first.")
+            return reply(
+                "preview",
+                f"Review ₹{p['total']} before ordering. Confirm?"
+                + (" Second approval required above ₹2,000." if p["high_value"] else ""),
+                p,
+            )
+
         if a == "reject":
             return reply("refuse", "I can help with food orders only. Safety checks stay on.")
         if a == "allergy":
@@ -315,7 +433,10 @@ async def act(s):
             if a == "cancel":
                 if len(orders) > 1 and not any(o["order_id"] in t for o in orders):
                     return ask("Which order ID should I cancel?")
-                order = next((o for o in orders if o["order_id"] in t), orders[0])
+                order = next((o for o in orders if o["order_id"] in t), None)
+                if not order and re.search(r"\border\s+(?:id\s*)?#?[a-z0-9]+", t):
+                    return ask("Which order ID should I cancel?")
+                order = order or orders[0]
                 if "order" not in t and prev.get("kind") != "order":
                     return ask("Do you mean your placed order or your cart?")
                 return reply(
@@ -328,32 +449,67 @@ async def act(s):
             past = next((o for o in orders if o["status"] != "CANCELLED"), None)
             if not past:
                 return ask()
-            for line in past["items"]:
-                await call("add_to_cart", dish_id=line["id"], quantity=line["quantity"])
-            a = "preview"
+            return await review(await mutate(**batch(past["items"])))
         if a == "clear":
-            return reply("cart", "Cart cleared", await call("add_to_cart", operation="clear"))
-        if a == "set" and items:
-            if len(items) != 1:
-                return ask("Which cart item should change?")
-            await call("add_to_cart", operation="set", dish_id=items[0]["id"], quantity=n)
-            a = "preview"
+            return reply("cart", "Cart cleared", await mutate(operation="clear"))
         if a == "preview":
-            p = await call("preview_order")
-            return reply(
-                "preview",
-                f"Review ₹{p['total']} before ordering. Confirm?"
-                + (" A second approval is required." if p["high_value"] else ""),
-                p,
+            return await review(cart)
+        if a == "remove" or (a == "set" and items):
+            selected = resolve(t, items)
+            if len(selected) != 1:
+                return ask("Which cart item should change?")
+            old = selected[0]
+            if a == "remove":
+                remaining = (
+                    old["quantity"] - n
+                    if re.search(r"\b(remove|decrease)\s+(one|two|three|\d+)\b", t)
+                    else 0
+                )
+                if remaining < 0:
+                    return ask("The cart has fewer portions. How many should remain?")
+                current = await mutate(
+                    operation="set" if remaining else "remove",
+                    dish_id=old["id"],
+                    quantity=max(1, remaining),
+                )
+                return reply("cart", "Cart updated.", current)
+            return await review(await mutate(operation="set", dish_id=old["id"], quantity=n))
+        choices = (
+            prev.get("data", {}).get("items", [])
+            if prev.get("kind") in ("suggest", "alternatives") or prev.get("data", {}).get("alternative")
+            else []
+        )
+        if a == "recommend":
+            selected = resolve(t if comparison(t) else "highest rated", choices)
+            if not selected:
+                return ask("Which results should I compare?")
+            return reply("suggest", "My pick from the previous results.", dict(items=selected))
+        if a == "replace" and is_reference(t.partition(" with ")[2]):
+            old_items = resolve(t.partition(" with ")[0], items)
+            new_items = resolve(t.partition(" with ")[2], choices)
+            if len(old_items) != 1 or len(new_items) != 1:
+                return ask("Which cart item and replacement do you mean?")
+            return await review(
+                await mutate(
+                    operation="replace",
+                    dish_id=old_items[0]["id"],
+                    replace_id=new_items[0]["id"],
+                    quantity=old_items[0]["quantity"],
+                )
             )
         if a in ("set", "pick"):
-            if a == "pick":
-                n = prev.get("data", {}).get("quantity", n)
-            choices = prev.get("data", {}).get("items", [])
-            idx = 1 if "second" in t else 2 if "third" in t else 0
-            if len(choices) <= idx or prev.get("kind") not in ("suggest", "alternatives"):
-                return ask("Which dish should I add?")
-            choice = choices[idx]
+            selected = (
+                choices[:1]
+                if a == "set" and not is_reference(t.replace("make it", ""))
+                else resolve(t, choices)
+            )
+            if not selected:
+                return ask("Which displayed dish number should I add?")
+            if any(
+                not f.get("min_spice", 0) <= d["spice_level"] <= f.get("max_spice", 5) for d in selected
+            ):
+                return ask("This selection conflicts with your spice preference. Choose another?")
+            return await review(await mutate(**batch([dict(d, quantity=n) for d in selected])))
         else:
             if a == "replace":
                 matches = [
@@ -384,7 +540,19 @@ async def act(s):
                 f["restaurant_id"] = items[0]["restaurant_id"]
             if f.get("max_spice", 0) < 0:
                 return reply("refuse", "Already at minimum spice.")
-            results = await call("search_restaurants", **f, limit=12)
+            if items:
+                f.update(combine(cart.get("filters", {}), f))
+            ceiling = combine(s["profile"], cart.get("filters", {}), f)["budget"]
+            retained = cart["total"]
+            if a == "replace":
+                retained -= old["line_total"]
+                n = old["quantity"]
+            if ceiling:
+                maximum = (ceiling - retained) // n
+                if maximum < 1:
+                    return ask("There is no remaining budget. Change quantity or review your cart?")
+                f["max_price"] = maximum
+            results = await call("search_restaurants", **f, limit=max(count, 12))
             hits = results["items"]
             if a == "replace":
                 hits = [d for d in hits if d["id"] != old["id"]]
@@ -399,7 +567,7 @@ async def act(s):
                     if alternatives:
                         requested = f.get("query") or f.get("cuisine") or "your request"
                         return reply(
-                            "suggest",
+                            "refuse" if a == "add" else "suggest",
                             f"No exact match for {requested} within your limits. These are different dishes for {n} portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
                             dict(items=alternatives, quantity=n, alternative=True),
                         )
@@ -407,7 +575,8 @@ async def act(s):
                         limits = {
                             k: v
                             for k, v in f.items()
-                            if k not in ("budget", "query", "cuisine", "sort", "limit", "offset")
+                            if k
+                            not in ("budget", "max_price", "query", "cuisine", "sort", "limit", "offset")
                         }
                         floor = (await call("search_restaurants", **limits, sort="price", limit=1))[
                             "items"
@@ -428,39 +597,35 @@ async def act(s):
                     "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
                 )
             cap = results["filters"]["budget"]
-            eligible = [d for d in hits if not cap or d["price"] * n + cart["total"] <= cap]
+            eligible = [d for d in hits if not cap or d["price"] * n + retained <= cap]
             if not eligible:
-                amount = min(d["price"] for d in hits) * n + cart["total"]
+                amount = min(d["price"] for d in hits) * n + retained
                 return ask(
                     f"These options would cost at least ₹{amount}, over your ₹{cap} budget. "
                     + ("Above ₹2,000 requires a second confirmation. " if amount > 2000 else "")
                     + "Reduce quantity or change the budget in your profile?"
                 )
+            if a == "add" and re.search(r"\b(show|find|search)\b", t):
+                visible = eligible[:count]
+                chosen = resolve(t.partition("add")[2], visible)
+                if len(chosen) != 1:
+                    return ask("Which matching dish should I add?")
+                answer = await review(await mutate(**batch([dict(chosen[0], quantity=n)])))
+                answer["answer"]["data"]["candidates"] = visible
+                return answer
             if a == "search":
-                if re.search(r"breakfast|lunch|dinner|snack|recommend", t):
+                if not f.get("sort") and re.search(r"breakfast|lunch|dinner|snack|recommend", t):
                     past = (await call("track_order"))["orders"]
                     favourites = [
-                        d["name"] for o in past if o["status"] != "CANCELLED" for d in o["items"]
+                        d["id"] for o in past if o["status"] != "CANCELLED" for d in o["items"]
                     ]
-                    preferred = (
-                        "South Indian"
-                        if "breakfast" in t
-                        else "Street Food"
-                        if "snack" in t
-                        else "North Indian"
-                    )
-                    eligible.sort(
-                        key=lambda d: (-favourites.count(d["name"]), d["cuisine"] != preferred)
-                    )
+                    eligible.sort(key=lambda d: -favourites.count(d["id"]))
                 return reply(
                     "suggest",
                     "Here are matching options. Say “add the first” to review it.",
-                    dict(items=eligible[:4]),
+                    dict(items=eligible[:count]),
                 )
             choice = eligible[0]
-        rules = Constraints.model_validate(
-            {k: v for k, v in f.items() if k in Constraints.model_fields}
-        ).model_dump()
         change = (
             dict(
                 operation="replace", dish_id=old["id"], replace_id=choice["id"], quantity=old["quantity"]
@@ -468,13 +633,10 @@ async def act(s):
             if a == "replace"
             else dict(dish_id=choice["id"], quantity=n)
         )
-        await call("add_to_cart", **change, **rules)
-        p = await call("preview_order")
+        return await review(await mutate(**change))
+    except (httpx.HTTPError, TimeoutError):
         return reply(
-            "preview",
-            f"Review ₹{p['total']} before ordering. Confirm?"
-            + (" Second approval required above ₹2,000." if p["high_value"] else ""),
-            p,
+            "refuse", "I could not verify the result. Check your cart and orders before retrying."
         )
     except ToolError as e:
         return reply("refuse", str(e))
@@ -488,7 +650,7 @@ for x, y in [(START, "parse"), ("parse", "plan"), ("plan", "act"), ("act", END)]
 graph = builder.compile()
 
 
-async def respond(uid, token, profile, text, thread, emit=None):
+async def respond(uid, token, profile, text, thread, emit=None, operation_id=None):
     async with engine.connect() as c:
         previous = await c.scalar(
             select(messages.c.answer)
@@ -517,7 +679,15 @@ async def respond(uid, token, profile, text, thread, emit=None):
                 raise ToolError(doc.get("message", "Invalid tool parameters. Please clarify."))
             return doc["data"]
 
-        state = await graph.ainvoke(dict(text=text, previous=previous or {}, profile=profile, call=call))
+        state = await graph.ainvoke(
+            dict(
+                text=text,
+                previous=previous or {},
+                profile=profile,
+                call=call,
+                operation_id=operation_id or secrets.token_hex(16),
+            )
+        )
     answer = dict(state["answer"], trace=trace)
     async with engine.begin() as c:
         await c.execute(messages.insert().values(owner=uid, thread=thread, question=text, answer=answer))

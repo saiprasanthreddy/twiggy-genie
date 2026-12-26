@@ -4,7 +4,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-Path("docs").mkdir(exist_ok=True)
+shots = Path(os.getenv("TWIGGY_SCREENSHOTS", "docs"))
+shots.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome", headless=True)
     page = browser.new_page(viewport=dict(width=1350, height=900))
@@ -17,7 +18,7 @@ with sync_playwright() as pw:
 
     def shot(name):
         page.wait_for_timeout(800)
-        page.screenshot(path="docs/" + name + ".png", full_page=True)
+        page.screenshot(path=shots / (name + ".png"), full_page=True)
 
     try:
         page.get_by_text("Start ordering").wait_for()
@@ -51,7 +52,7 @@ with sync_playwright() as pw:
         page.set_viewport_size(dict(width=390, height=844))
         page.wait_for_timeout(1000)
         assert page.locator("body").evaluate("(el)=>el.scrollWidth <= window.innerWidth")
-        page.screenshot(path="docs/mobile.png")
+        page.screenshot(path=shots / "mobile.png")
         click("Group")
         click("Start group")
         page.get_by_text("Private invitation", exact=True).wait_for()

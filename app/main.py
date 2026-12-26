@@ -14,12 +14,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .agent import respond
-from .commerce import Profile, Result, Strict, execute, tools
-from .db import dishes, engine, messages, secret, seed, users, venues
+from .commerce import Change, Profile, Result, Strict, execute, tools
+from .db import engine, messages, secret, seed, users, verify_catalog
 from .groups import install
 from .server import identity, mcp, transport
 from .web import mount
@@ -108,9 +108,10 @@ async def live():
 @app.get("/health/ready")
 async def ready():
     async with engine.connect() as c:
-        for table, n in [(venues, 120), (dishes, 3000)]:
-            if await c.scalar(select(func.count()).select_from(table)) != n:
-                raise HTTPException(503, "Seed required")
+        try:
+            await verify_catalog(c)
+        except ValueError:
+            raise HTTPException(503, "Catalogue integrity check failed") from None
     return {"ready": True}
 
 
@@ -190,7 +191,11 @@ async def save(p: Profile, uid=Depends(authenticate)):
 
 def endpoint(name, model, description):
 
-    async def call(a, uid=Depends(authenticate)) -> Result:
+    async def call(request: Request, a, uid=Depends(authenticate)) -> Result:
+        if isinstance(a, Change) and (key := request.headers.get("Idempotency-Key")):
+            if len(key) > 128 or (a.operation_id and key != a.operation_id):
+                raise HTTPException(400, "Invalid operation key")
+            a = a.model_copy(update={"operation_id": key})
         return await execute(uid, name, a)
 
     call.__annotations__["a"] = model
@@ -227,7 +232,12 @@ class Chat(Strict):
 @app.post("/api/chat")
 async def chat(request: Request, a: Chat, uid=Depends(authenticate)):
     return await respond(
-        uid, request.headers["authorization"].split()[1], await profile(uid), a.text, a.thread
+        uid,
+        request.headers["authorization"].split()[1],
+        await profile(uid),
+        a.text,
+        a.thread,
+        operation_id=request.headers.get("Idempotency-Key"),
     )
 
 
