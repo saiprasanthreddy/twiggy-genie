@@ -86,3 +86,12 @@ def test_model_cannot_pick_an_unrequested_dish_or_cuisine():
         agent.grounded_filters(limits, {"query": "lasagna", "cuisine": "Italian"}, "a vegetarian lunch")
         == limits
     )
+
+
+def test_diet_label_does_not_filter_out_restaurants():
+    limits = {"diet": "jain", "max_minutes": 45}
+    assert agent.grounded_filters(limits, {"cuisine": "Jain"}, "Jain lunch") == limits
+    assert (
+        agent.grounded_filters(limits, {"cuisine": "Chinese"}, "Jain Chinese lunch")["cuisine"]
+        == "Chinese"
+    )

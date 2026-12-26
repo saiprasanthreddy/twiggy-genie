@@ -160,6 +160,11 @@ def grounded_filters(parsed, proposed, text):
         "free",
         "dairy",
     }
+    # A dietary label is not a restaurant cuisine. Keep its constraint in the diet field.
+    if proposal.get("cuisine", "").casefold() in descriptors and (
+        parsed.get("diet") or proposal.get("diet")
+    ):
+        proposal.pop("cuisine")
     if query and set(query) <= descriptors:
         proposal.pop("query")
     merged = {**proposal, **{k: v for k, v in parsed.items() if v}}
