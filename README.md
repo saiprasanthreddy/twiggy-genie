@@ -2,7 +2,11 @@
 
 [Open the demo](https://twiggy-genie-imdd.onrender.com) · [API docs](https://twiggy-genie-imdd.onrender.com/docs) · [Readiness](https://twiggy-genie-imdd.onrender.com/health/ready) · [CI](https://github.com/saiprasanthreddy/twiggy-genie/actions)
 
-Render Free may take a minute to wake up. The demo uses rules for chat and local English dictation. Use fictional details for testing.
+Render Free may take a minute to wake up. Gemini proposes search filters, with Groq and rule-based fallbacks. Checkout uses deterministic tools. English dictation runs locally. Sent searches can go to hosted providers. Use fictional details.
+
+**Try the public app** — Choose Start ordering, create a unique test account with a sample address and a new password of at least eight characters, and ask for a dish. No shared login is needed.
+
+**Remote MCP** — POST a profile to `https://twiggy-genie-imdd.onrender.com/api/eval/token` and use that bearer token with Streamable HTTP at `https://twiggy-genie-imdd.onrender.com/mcp`. For the PowerShell example below, set `$base` to `https://twiggy-genie-imdd.onrender.com`.
 
 A Python food-ordering simulator for six Indian cities. Ask for a meal in chat, browse menus, review the final price and track an order. An external assistant can use the same commerce service over MCP. No real deliveries or payments.
 
@@ -70,4 +74,4 @@ NiceGUI → LangGraph → Python MCP SDK → FastMCP → SQLAlchemy. FastAPI use
 app/ contains the service, agent and UI. alembic/ holds migrations. datasets/twiggy_genie_v1/ contains the official files. tests/ covers HTTP, SDK and browser flows. scripts/check.py runs an isolated demo. evaluations/ contains scenarios and measured exports. The universal lock in requirements.txt was compiled from requirements.in.
 
 ## Verification and limits
-[Evaluation report](EVALUATION_REPORT.md) — local rules and real MCP, 39/40 official and 54/54 additional contract checks, including alternative suggestions and one simulated follow-up. One request is infeasible. See [group ordering, speech and evaluation details](FEATURES.md) and [credential setup](CREDENTIALS.md). No hosted model result is claimed. See [testing](TESTING.md), [status and audit](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md), [security](SECURITY.md), [AI usage](AI_USAGE.md) and [interview guide](INTERVIEW_PREPARATION.md).
+[Evaluation report](EVALUATION_REPORT.md) — local rules and real MCP, 39/40 official and 54/54 additional contract checks, including alternative suggestions and one simulated follow-up. One request is infeasible. See [group ordering, speech and evaluation details](FEATURES.md) and [credential setup](CREDENTIALS.md). Those local numbers exclude hosted inference. See [testing](TESTING.md), [status and audit](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md), [security](SECURITY.md), [AI usage](AI_USAGE.md) and [interview guide](INTERVIEW_PREPARATION.md).

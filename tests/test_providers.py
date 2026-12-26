@@ -40,3 +40,36 @@ async def test_timeout(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test")
     monkeypatch.setattr(httpx.AsyncClient, "post", fail)
     assert await agent.plan({"action": "search", "text": "dinner"}) == {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "proposal", [{}, {"query": "delightful"}, {"diet": "nonveg"}, {"query": "meal"}]
+)
+async def test_vague_search_asks_before_catalog_access(proposal):
+    async def call(name, **kw):
+        assert name == "view_cart"
+        return {"items": [], "total": 0}
+
+    result = await agent.act(
+        dict(
+            action="search",
+            text="anything delightful",
+            filters=agent.grounded_filters({}, proposal),
+            call=call,
+            quantity=1,
+            previous={},
+            model="test",
+            usage={},
+        )
+    )
+    assert result["answer"]["kind"] == "clarify"
+
+
+def test_meal_description_keeps_restrictions_and_dish_names():
+    parsed = {"allergens": ["soy"], "budget": 250, "diet": "veg"}
+    result = agent.grounded_filters(
+        parsed, {"query": "vegetarian breakfast", "budget": 400, "diet": "nonveg"}
+    )
+    assert result == parsed
+    assert agent.grounded_filters(parsed, {"query": "masala dosa"})["query"] == "masala dosa"
