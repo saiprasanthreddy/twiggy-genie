@@ -1,6 +1,6 @@
 # P0 • Desktop release notes
 
-This working tree is separate from the last public build. The official dataset, eight public tool names, authentication, payment simulation, confirmation steps and original evaluation predicates are unchanged. No production migration or deployment was performed.
+These local checks preceded the public release. See the [deployed evaluation](evaluations/live/README.md) for the final build. The official dataset, eight public tool names, authentication, payment simulation, confirmation steps and original evaluation predicates are unchanged. The initial tests used isolated databases. Neon migration 003 and the Render Free deployment were subsequently verified.
 
 ## Operational changes
 
@@ -24,9 +24,13 @@ mypy app
 
 The separate name check uses official name terms in direct previews. It is a regression check, not a general language judge. Assisted alternatives are reported separately. Tests use ephemeral accounts and the official catalogue. The 15 reference variants now run against a real ordered Mumbai list because the earlier Bengaluru “biryani” list was actually desserts. This is a new valid fixture, not a like-for-like score on the invalid list.
 
-## Release boundary
+## Release procedure for future installations
 
 Before running this code against a shared database, back it up and apply Alembic revision 003. Start.cmd and the Docker entrypoint run migrations on startup. Do not start them against production until ready. Roll back by serving the prior application revision and retaining the additive receipt table. Do not downgrade a live database to discard receipts. Recheck the hosted model providers, remote MCP, mobile UI and the live 40-case run after an approved deployment. The on-screen historic evaluation and published results do not represent this build.
+
+## Production verification
+
+Both direct and pooled connections to the target Neon branch reported revision 003 and passed the complete catalogue comparison. Commit cc8041f passed GitHub Actions and 37 local tests. On Render all eight MCP tools passed. The two follow-up tests for a new allergen and a reduced budget both refused the requested edit and left the cart empty. Temporary accounts and their receipts were removed.
 
 ## Local test record
 

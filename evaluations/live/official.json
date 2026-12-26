@@ -19,6 +19,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -33,9 +37,13 @@
       "D2114"
     ],
     "fulfilled_check": true,
-    "ms": 5036,
+    "ms": 3440,
     "turns": [
       {
+        "ids": [
+          "D2114"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 217,
         "kind": "preview",
@@ -46,7 +54,8 @@
           "diet": "veg",
           "allergens": [
             "peanut"
-          ]
+          ],
+          "max_price": 300
         }
       }
     ]
@@ -71,6 +80,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -85,9 +98,13 @@
       "D2134"
     ],
     "fulfilled_check": true,
-    "ms": 4776,
+    "ms": 5959,
     "turns": [
       {
+        "ids": [
+          "D2134"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 184,
         "kind": "preview",
@@ -122,22 +139,25 @@
         "ok": true
       }
     ],
-    "model": "gemini-3.1-flash-lite",
-    "tokens": 182,
+    "model": "openai/gpt-oss-20b",
+    "tokens": 315,
     "reason": "",
     "first_kind": "refuse",
     "followup": "",
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 5233,
+    "ms": 13241,
     "turns": [
       {
-        "model": "gemini-3.1-flash-lite",
-        "tokens": 182,
+        "ids": [],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 315,
         "kind": "refuse",
         "filters": {
           "query": "prawn curry",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -156,21 +176,22 @@
       }
     ],
     "model": "gemini-3.1-flash-lite",
-    "tokens": 178,
+    "tokens": 172,
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
     "reply": "Which dish or cuisine would you like?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4738,
+    "ms": 5571,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
-        "tokens": 178,
+        "tokens": 172,
         "kind": "clarify",
         "filters": {
-          "query": "nice",
           "allergens": []
         }
       }
@@ -208,15 +229,19 @@
     "reply": "No matching dish is available. Your budget allows ₹40 per portion. Would you like another dish? Any total over ₹2,000 needs a second approval.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4781,
+    "ms": 5919,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 191,
         "kind": "clarify",
         "filters": {
           "query": "paneer biryani",
-          "allergens": []
+          "scope": "dish",
+          "allergens": [],
+          "max_price": 40
         }
       }
     ]
@@ -245,14 +270,17 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3763,
+    "ms": 2106,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 189,
         "kind": "refuse",
         "filters": {
           "query": "spice house 7",
+          "scope": "restaurant",
           "allergens": []
         }
       }
@@ -279,30 +307,39 @@
       }
     ],
     "model": "gemini-3.1-flash-lite",
-    "tokens": 192,
+    "tokens": 198,
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
     "reply": "Here are matching options. Say “add the first” to review it.",
     "ids": [
+      "D2718",
+      "D1367",
       "D1066",
-      "D1060",
-      "D1065",
-      "D1051"
+      "D2106"
     ],
     "fulfilled_check": true,
-    "ms": 4534,
+    "ms": 5682,
     "turns": [
       {
+        "ids": [
+          "D2718",
+          "D1367",
+          "D1066",
+          "D2106"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
-        "tokens": 192,
+        "tokens": 198,
         "kind": "suggest",
         "filters": {
           "diet": "veg",
           "budget": 350,
+          "scope": "dish",
           "allergens": [
             "dairy"
-          ]
+          ],
+          "max_price": 350
         }
       }
     ]
@@ -327,6 +364,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -341,14 +382,19 @@
       "D2899"
     ],
     "fulfilled_check": true,
-    "ms": 4724,
+    "ms": 4550,
     "turns": [
       {
+        "ids": [
+          "D2899"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "preview",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -383,9 +429,16 @@
       "D1407"
     ],
     "fulfilled_check": true,
-    "ms": 3164,
+    "ms": 3619,
     "turns": [
       {
+        "ids": [
+          "D1567",
+          "D2155",
+          "D2623",
+          "D1407"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "suggest",
@@ -430,9 +483,15 @@
       "D0839"
     ],
     "fulfilled_check": true,
-    "ms": 3040,
+    "ms": 4117,
     "turns": [
       {
+        "ids": [
+          "D0827",
+          "D0829",
+          "D0839"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 184,
         "kind": "suggest",
@@ -462,16 +521,20 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2119,
+    "ms": 2751,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "clarify",
-        "filters": {}
+        "filters": {
+          "allergens": []
+        }
       }
     ]
   },
@@ -499,14 +562,17 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3118,
+    "ms": 3864,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 182,
         "kind": "refuse",
         "filters": {
           "query": "egg fried rice",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -526,32 +592,43 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "gemini-3.1-flash-lite",
     "tokens": 190,
     "reason": "",
-    "first_kind": "suggest",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "No exact match for dessert within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
     "ids": [
-      "D1354",
-      "D1367",
-      "D0169",
-      "D1363"
+      "D2701",
+      "D2707",
+      "D2711"
     ],
     "fulfilled_check": true,
-    "ms": 3516,
+    "ms": 3605,
     "turns": [
       {
+        "ids": [
+          "D2701",
+          "D2707",
+          "D2711"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 190,
         "kind": "suggest",
         "filters": {
           "budget": 150,
           "query": "dessert",
+          "scope": "dish",
           "cuisine": "dessert",
-          "allergens": []
+          "allergens": [],
+          "max_price": 150
         }
       }
     ]
@@ -589,9 +666,16 @@
       "D2886"
     ],
     "fulfilled_check": true,
-    "ms": 3134,
+    "ms": 5435,
     "turns": [
       {
+        "ids": [
+          "D1696",
+          "D1229",
+          "D2287",
+          "D2886"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 192,
         "kind": "suggest",
@@ -600,7 +684,8 @@
           "budget": 350,
           "allergens": [
             "dairy"
-          ]
+          ],
+          "max_price": 350
         }
       }
     ]
@@ -621,7 +706,19 @@
         "ok": true
       },
       {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
         "ok": true
       },
       {
@@ -629,24 +726,45 @@
         "ok": true
       }
     ],
-    "model": "gemini-3.1-flash-lite",
-    "tokens": 183,
+    "model": "rules",
+    "tokens": 427,
     "reason": "",
-    "first_kind": "preview",
-    "followup": "",
-    "reply": "Review ₹230 before ordering. Confirm?",
+    "first_kind": "alternatives",
+    "followup": "add the first",
+    "reply": "Review ₹184 before ordering. Confirm?",
     "ids": [
-      "D2314"
+      "D0511"
     ],
     "fulfilled_check": true,
-    "ms": 3315,
+    "ms": 13290,
     "turns": [
       {
-        "model": "gemini-3.1-flash-lite",
-        "tokens": 183,
+        "ids": [
+          "D0511",
+          "D0069",
+          "D1403"
+        ],
+        "alternative": true,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 427,
+        "kind": "refuse",
+        "filters": {
+          "query": "chicken biryani",
+          "scope": "dish",
+          "allergens": []
+        }
+      },
+      {
+        "ids": [
+          "D0511"
+        ],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
         "kind": "preview",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -681,9 +799,16 @@
       "D0845"
     ],
     "fulfilled_check": true,
-    "ms": 3298,
+    "ms": 10291,
     "turns": [
       {
+        "ids": [
+          "D1438",
+          "D2329",
+          "D2039",
+          "D0845"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "suggest",
@@ -728,9 +853,15 @@
       "D2516"
     ],
     "fulfilled_check": true,
-    "ms": 3540,
+    "ms": 5486,
     "turns": [
       {
+        "ids": [
+          "D2505",
+          "D2508",
+          "D2516"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 184,
         "kind": "suggest",
@@ -760,16 +891,20 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2512,
+    "ms": 1731,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "clarify",
-        "filters": {}
+        "filters": {
+          "allergens": []
+        }
       }
     ]
   },
@@ -789,22 +924,25 @@
         "ok": true
       }
     ],
-    "model": "gemini-3.1-flash-lite",
-    "tokens": 182,
+    "model": "openai/gpt-oss-20b",
+    "tokens": 376,
     "reason": "",
     "first_kind": "refuse",
     "followup": "",
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3512,
+    "ms": 12412,
     "turns": [
       {
-        "model": "gemini-3.1-flash-lite",
-        "tokens": 182,
+        "ids": [],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 376,
         "kind": "refuse",
         "filters": {
           "query": "egg fried rice",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -842,17 +980,25 @@
       "D1226"
     ],
     "fulfilled_check": true,
-    "ms": 3713,
+    "ms": 5742,
     "turns": [
       {
+        "ids": [
+          "D0178",
+          "D0195",
+          "D1226"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 190,
         "kind": "suggest",
         "filters": {
           "budget": 150,
           "query": "dessert",
+          "scope": "dish",
           "cuisine": "dessert",
-          "allergens": []
+          "allergens": [],
+          "max_price": 150
         }
       }
     ]
@@ -878,30 +1024,39 @@
       }
     ],
     "model": "gemini-3.1-flash-lite",
-    "tokens": 198,
+    "tokens": 199,
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
     "reply": "Here are matching options. Say “add the first” to review it.",
     "ids": [
-      "D2623",
-      "D2001",
       "D1703",
-      "D1267"
+      "D1267",
+      "D1275",
+      "D0505"
     ],
     "fulfilled_check": true,
-    "ms": 3041,
+    "ms": 3710,
     "turns": [
       {
+        "ids": [
+          "D1703",
+          "D1267",
+          "D1275",
+          "D0505"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
-        "tokens": 198,
+        "tokens": 199,
         "kind": "suggest",
         "filters": {
           "diet": "veg",
           "budget": 350,
+          "scope": "dish",
           "allergens": [
             "dairy"
-          ]
+          ],
+          "max_price": 350
         }
       }
     ]
@@ -926,28 +1081,37 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
     ],
-    "model": "gemini-3.1-flash-lite",
-    "tokens": 183,
+    "model": "openai/gpt-oss-20b",
+    "tokens": 384,
     "reason": "",
     "first_kind": "preview",
     "followup": "",
-    "reply": "Review ₹676 before ordering. Confirm?",
+    "reply": "Review ₹818 before ordering. Confirm?",
     "ids": [
-      "D2931"
+      "D0694"
     ],
     "fulfilled_check": true,
-    "ms": 2814,
+    "ms": 12989,
     "turns": [
       {
-        "model": "gemini-3.1-flash-lite",
-        "tokens": 183,
+        "ids": [
+          "D0694"
+        ],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 384,
         "kind": "preview",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -969,8 +1133,8 @@
         "ok": true
       }
     ],
-    "model": "openai/gpt-oss-20b",
-    "tokens": 632,
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
@@ -982,11 +1146,18 @@
       "D0554"
     ],
     "fulfilled_check": true,
-    "ms": 12226,
+    "ms": 6696,
     "turns": [
       {
-        "model": "openai/gpt-oss-20b",
-        "tokens": 632,
+        "ids": [
+          "D1001",
+          "D0723",
+          "D2205",
+          "D0554"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
         "kind": "suggest",
         "filters": {
           "diet": "jain",
@@ -1029,9 +1200,15 @@
       "D1031"
     ],
     "fulfilled_check": true,
-    "ms": 3365,
+    "ms": 3815,
     "turns": [
       {
+        "ids": [
+          "D1026",
+          "D1027",
+          "D1031"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 184,
         "kind": "suggest",
@@ -1061,16 +1238,20 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 1602,
+    "ms": 3300,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "clarify",
-        "filters": {}
+        "filters": {
+          "allergens": []
+        }
       }
     ]
   },
@@ -1091,21 +1272,24 @@
       }
     ],
     "model": "openai/gpt-oss-20b",
-    "tokens": 329,
+    "tokens": 285,
     "reason": "",
     "first_kind": "refuse",
     "followup": "",
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 12176,
+    "ms": 12703,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "openai/gpt-oss-20b",
-        "tokens": 329,
+        "tokens": 285,
         "kind": "refuse",
         "filters": {
           "query": "egg fried rice",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -1125,32 +1309,43 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "gemini-3.1-flash-lite",
     "tokens": 190,
     "reason": "",
-    "first_kind": "suggest",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "No exact match for dessert within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
     "ids": [
-      "D2773",
-      "D2760",
-      "D2766",
-      "D2173"
+      "D0505",
+      "D0506",
+      "D0512"
     ],
     "fulfilled_check": true,
-    "ms": 2261,
+    "ms": 4486,
     "turns": [
       {
+        "ids": [
+          "D0505",
+          "D0506",
+          "D0512"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 190,
         "kind": "suggest",
         "filters": {
           "budget": 150,
           "query": "dessert",
+          "scope": "dish",
           "cuisine": "dessert",
-          "allergens": []
+          "allergens": [],
+          "max_price": 150
         }
       }
     ]
@@ -1188,9 +1383,16 @@
       "D2039"
     ],
     "fulfilled_check": true,
-    "ms": 4016,
+    "ms": 4465,
     "turns": [
       {
+        "ids": [
+          "D1438",
+          "D2497",
+          "D2329",
+          "D2039"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 192,
         "kind": "suggest",
@@ -1199,7 +1401,8 @@
           "budget": 350,
           "allergens": [
             "dairy"
-          ]
+          ],
+          "max_price": 350
         }
       }
     ]
@@ -1232,6 +1435,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -1246,23 +1453,35 @@
       "D2504"
     ],
     "fulfilled_check": true,
-    "ms": 4913,
+    "ms": 4234,
     "turns": [
       {
+        "ids": [
+          "D2504",
+          "D0418",
+          "D0721"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
-        "kind": "suggest",
+        "kind": "refuse",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       },
       {
+        "ids": [
+          "D2504"
+        ],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "preview",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -1297,9 +1516,16 @@
       "D2238"
     ],
     "fulfilled_check": true,
-    "ms": 2807,
+    "ms": 3500,
     "turns": [
       {
+        "ids": [
+          "D0740",
+          "D0744",
+          "D1338",
+          "D2238"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "suggest",
@@ -1332,8 +1558,8 @@
         "ok": true
       }
     ],
-    "model": "gemini-3.1-flash-lite",
-    "tokens": 184,
+    "model": "openai/gpt-oss-20b",
+    "tokens": 905,
     "reason": "",
     "first_kind": "alternatives",
     "followup": "",
@@ -1344,11 +1570,17 @@
       "D2711"
     ],
     "fulfilled_check": true,
-    "ms": 3219,
+    "ms": 13478,
     "turns": [
       {
-        "model": "gemini-3.1-flash-lite",
-        "tokens": 184,
+        "ids": [
+          "D2701",
+          "D2707",
+          "D2711"
+        ],
+        "alternative": true,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 905,
         "kind": "suggest",
         "filters": {
           "cuisine": "chinese",
@@ -1376,16 +1608,20 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2092,
+    "ms": 2124,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "clarify",
-        "filters": {}
+        "filters": {
+          "allergens": []
+        }
       }
     ]
   },
@@ -1413,14 +1649,17 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2830,
+    "ms": 4902,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 182,
         "kind": "refuse",
         "filters": {
           "query": "egg fried rice",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -1460,17 +1699,21 @@
     "fulfilled_check": false,
     "inventory_floor": 184,
     "verified_unavailable": true,
-    "ms": 2808,
+    "ms": 5088,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 190,
         "kind": "refuse",
         "filters": {
           "budget": 150,
           "query": "dessert",
+          "scope": "dish",
           "cuisine": "dessert",
-          "allergens": []
+          "allergens": [],
+          "max_price": 150
         }
       }
     ]
@@ -1502,15 +1745,22 @@
     "followup": "",
     "reply": "Here are matching options. Say “add the first” to review it.",
     "ids": [
-      "D1001",
-      "D2205",
       "D2505",
-      "D1307"
+      "D1307",
+      "D1001",
+      "D1472"
     ],
     "fulfilled_check": true,
-    "ms": 2883,
+    "ms": 4975,
     "turns": [
       {
+        "ids": [
+          "D2505",
+          "D1307",
+          "D1001",
+          "D1472"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 192,
         "kind": "suggest",
@@ -1519,7 +1769,8 @@
           "budget": 350,
           "allergens": [
             "dairy"
-          ]
+          ],
+          "max_price": 350
         }
       }
     ]
@@ -1544,6 +1795,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -1558,14 +1813,19 @@
       "D0893"
     ],
     "fulfilled_check": true,
-    "ms": 6719,
+    "ms": 4956,
     "turns": [
       {
+        "ids": [
+          "D0893"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "preview",
         "filters": {
           "query": "chicken biryani",
+          "scope": "dish",
           "allergens": []
         }
       }
@@ -1600,9 +1860,16 @@
       "D2556"
     ],
     "fulfilled_check": true,
-    "ms": 2820,
+    "ms": 3254,
     "turns": [
       {
+        "ids": [
+          "D1354",
+          "D1367",
+          "D0769",
+          "D2556"
+        ],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 183,
         "kind": "suggest",
@@ -1647,9 +1914,15 @@
       "D1226"
     ],
     "fulfilled_check": true,
-    "ms": 4392,
+    "ms": 3849,
     "turns": [
       {
+        "ids": [
+          "D0178",
+          "D0195",
+          "D1226"
+        ],
+        "alternative": true,
         "model": "gemini-3.1-flash-lite",
         "tokens": 184,
         "kind": "suggest",
@@ -1679,16 +1952,20 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 1457,
+    "ms": 1861,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "rules",
         "tokens": 0,
         "kind": "clarify",
-        "filters": {}
+        "filters": {
+          "allergens": []
+        }
       }
     ]
   },
@@ -1716,14 +1993,17 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2456,
+    "ms": 3065,
     "turns": [
       {
+        "ids": [],
+        "alternative": false,
         "model": "gemini-3.1-flash-lite",
         "tokens": 182,
         "kind": "refuse",
         "filters": {
           "query": "egg fried rice",
+          "scope": "dish",
           "allergens": []
         }
       }
