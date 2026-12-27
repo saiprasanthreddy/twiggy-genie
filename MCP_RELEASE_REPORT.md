@@ -43,6 +43,15 @@ Run in the project virtual environment with Chrome installed.
 python scripts/check.py "-m pytest -q" tests/smoke.py tests/market.py tests/browser.py
 ```
 
+## Deployment verification
+
+[Release c9049f0](https://github.com/saiprasanthreddy/twiggy-genie/commit/c9049f0fe39662afd2494086f4dabdaef0b6ca13) is live on the existing [Render Free service](https://twiggy-genie-imdd.onrender.com). No service or plan change was needed.
+
+- Chrome completed a local authorization redirect and PKCE exchange. Starting from two checked catalogue boxes, adding cart:read issued exactly those three permissions.
+- All eight tools passed through the live HTTPS MCP endpoint using temporary personal grants on a new simulator identity. A restricted grant returned the cart scope challenge. Owner-only profile editing, dietary restrictions, both image downloads, cart and pricing checks, concurrent writes, preview, changed-cart rejection, high-value approval, replay denial, tracking and cancellation passed. Both revoked grants returned HTTP 401.
+- The temporary account and simulated transaction were removed. Official catalogue verification passed afterward. No customer transaction was submitted.
+- The connected ChatGPT app independently returned HTTPS illustration URLs in both search and menu results. Its existing grant was not changed. Browser consent, controlled token expiry and cross-owner order denial were tested locally. Live ChatGPT reauthorization and subsequent cart and order access remain unverified until the owner reconnects.
+
 ## Remaining user action
 
 Reconnect ChatGPT and approve cart:read, cart:write and orders:read as needed alongside the two catalogue scopes. Select orders:write only for confirmed placement and cancellation. A client pinned to a previous narrow registration may need to register again. Client prompts depend on the host. See [OpenAI authentication](https://developers.openai.com/plugins/build/auth) and [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization).
