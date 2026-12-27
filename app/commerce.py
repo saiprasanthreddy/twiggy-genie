@@ -386,7 +386,10 @@ async def summary(c, p, cart):
         require(1 <= q <= 50, "Invalid quantity")
         items.append(dict(d, quantity=q, line_total=q * d["price"]))
     require(len(items) == len(lines), "Item unavailable in your city")
-    items.sort(key=lambda d: d["id"])
+    # Preserve visible selection order, including after storage formats reorder object keys.
+    sequence = cart.get("sequence") or sorted(lines)
+    positions = {key: i for i, key in enumerate(sequence)}
+    items.sort(key=lambda d: (positions.get(d["id"], len(sequence)), d["id"]))
     total = sum(i["line_total"] for i in items)
     require(
         not rule["budget"] or total <= rule["budget"],
@@ -504,7 +507,13 @@ async def run(c, u, a):
                 lines[key] = (lines.get(key, 0) if a.operation == "add" else 0) + a.quantity
         for extra, qty in (a.additional or {}).items():
             lines[extra] = lines.get(extra, 0) + qty
-        cart = dict(lines=lines, rules=combine(u.cart.get("rules", {}), a.model_dump())) if lines else {}
+        prior = u.cart.get("sequence") or sorted(u.cart.get("lines", {}))
+        sequence = list(dict.fromkeys([k for k in prior if k in lines] + list(lines)))
+        cart = (
+            dict(lines=lines, sequence=sequence, rules=combine(u.cart.get("rules", {}), a.model_dump()))
+            if lines
+            else {}
+        )
         data = await summary(c, p, cart)
         await c.execute(update.values(cart=cart, revision=u.revision + 1))
         if a.operation_id:

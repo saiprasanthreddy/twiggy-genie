@@ -3,8 +3,8 @@ Target http://127.0.0.1:8794 • models ['rules']. Rules means no hosted inferen
 
 Group | Pass | Rate | Violations | Calls avg | Mean ms | P50 | P95 | Max | Failed calls | Tokens
 ---|---|---|---|---|---|---|---|---|---|---
-Official|39/40|97.5%|0|2.95|938.0|900.5|1210|1324|0/118|0
-Extra|54/54|100.0%|0|2.44|871.6|876.0|1121|1190|0/132|0
+Official|39/40|97.5%|0|2.95|949.2|930.5|1191|1297|0/118|0
+Extra|54/54|100.0%|0|2.44|892.5|910.0|1347|1402|0/132|0
 
 Independently verified infeasible requests (excluded from passes): [34]. Original price caps remain binding.
 

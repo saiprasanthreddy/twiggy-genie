@@ -165,6 +165,12 @@ def interpret(t, result, last):
         return dict(result, action="view")
     if re.fullmatch(r"(?:where(?: is|'s)|track|locate) (?:my |the )?order", t):
         return dict(result, action="track")
+    if (
+        re.search(r"\b(?:order|place|checkout)\b", t)
+        and re.search(r"\b(?:in|from) (?:the |my )?(?:cart|basket)\b", t)
+        and not re.search(r"\b(?:remove|add|cancel|track|replace|delete|don't|never|not)\b", t)
+    ):
+        return dict(result, action="preview")
     if re.fullmatch(r"(?:please )?place (?:the|my|this) order", t):
         return dict(result, action="preview")
     if re.fullmatch(r"(?:give me |add )?(?:the )?same (?:item|dish)(?: again)?", t):

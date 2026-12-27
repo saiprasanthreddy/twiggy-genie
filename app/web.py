@@ -650,7 +650,7 @@ async def home():
                     return
             dish(
                 d,
-                position=pos,
+                position=a["data"].get("position") or pos,
                 adding=a["kind"] in ("suggest", "alternatives") or bool(a["data"].get("alternative")),
                 portions=a["data"].get("quantity", 1),
                 rules={

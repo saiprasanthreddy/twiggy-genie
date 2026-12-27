@@ -65,8 +65,14 @@ def parse(s):
     last = s["previous"]
     t = re.sub(r"\bwhich (?:one )?has the highest rating\b", "which one is highest rated", t)
 
+    pending = last.get("latest", {}).get("data", {}).get("pending_removal")
+    answer_to_remove = pending and re.fullmatch(
+        r"(?:the )?(?:" + ordinal + "|" + label + r"|\d+)(?: one| item)?", t
+    )
     action = "search"
-    if t in ("yes", "confirm", "confirm order", "place order", "haan", "confirm high value"):
+    if answer_to_remove:
+        action = "remove"
+    elif t in ("yes", "confirm", "confirm order", "place order", "haan", "confirm high value"):
         action = "confirm"
     elif re.search(r"\bcancel\b", t):
         action = "cancel"
@@ -236,6 +242,11 @@ def parse(s):
         f["max_minutes"] -= 1
         if f["max_minutes"] < 1:
             action = "invalid_limit"
+    explicit_food = bool(f.get("query") or f.get("cuisine"))
+    explicit_subset = bool(
+        re.search(r"\b(these|those|of them|displayed|from this list|among them|of the above)\b", t)
+    )
+    meal_request = mood in {"breakfast", "lunch", "dinner", "snack", "quick"} and not explicit_subset
     if (
         refine
         or (
@@ -244,7 +255,10 @@ def parse(s):
             and re.fullmatch(r"show (?:me )?(?:\w+) (?:more )?(?:options|items|dishes)", t)
         )
         or action in ("pick", "set", "replace", "remove")
-        or re.search(r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t)
+        or (
+            not meal_request
+            and re.search(r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t)
+        )
     ):
         prior = last.get("filters", {})
         merged = {**prior, **{k: v for k, v in f.items() if v}, **combine(prior, f)}
@@ -304,6 +318,13 @@ def parse(s):
                 r"\b(food|dishes|dish|eat|good|best)\b", t
             ):
                 f["sort"] = "rating"
+            if (
+                meal_request
+                and f.get("sort") == "rating"
+                and not re.search(r"\b(rated|rating|stars?|top)\b", t)
+                and not f.get("query")
+            ):
+                f.pop("sort")
             if mood and not f.get("sort"):
                 f["occasion"] = mood
             if f.get("sort"):
@@ -313,6 +334,8 @@ def parse(s):
             subset = re.search(
                 r"\b(these|those|of them|which one|which is|what is the|what's the|from this list)\b", t
             )
+            if not explicit_subset and (meal_request or explicit_food):
+                subset = None
             if re.search(r"\b(?:that|this|the) restaurant\b", t) and not f.get("restaurant_id"):
                 action = "venue_followup"
                 count = (25 if "menu" in t else 1) if not limit else count
@@ -327,8 +350,10 @@ def parse(s):
                     count = 1
             elif last.get("kind") == "suggest" and re.match(r"^(?:sort|rank) by\b", t):
                 action = "rerank"
-            elif last.get("kind") == "suggest" and re.search(
-                r"\b(?:cheapest|fastest|best|least spicy) one\b", t
+            elif (
+                not meal_request
+                and last.get("kind") == "suggest"
+                and re.search(r"\b(?:cheapest|fastest|best|least spicy) one\b", t)
             ):
                 action = "recommend"
             elif "compare" in t and is_reference(t):
@@ -691,18 +716,47 @@ async def act(s):
         if a == "clear":
             return reply("cart", "Cart cleared", await mutate(operation="clear"))
         if a == "preview":
+            if not items:
+                return ask("Your cart is empty. What would you like to add?")
+            if len(items) > 1 and re.search(r"\b(?:the|that|this) (?:item|dish)\b", t):
+                return ask("There are several dishes in your cart. Which should remain before checkout?")
             return await review(cart)
         if a == "remove" or (a == "set" and items):
+            pending = prev.get("latest", {}).get("data", {}).get("pending_removal")
+            portion = bool(re.search(r"\b(remove|decrease)\s+(one|two|three|\d+)\b", t))
+            if a == "remove" and pending:
+                if pending["revision"] != cart["revision"]:
+                    return ask("Your cart changed. Please check it before removing anything.")
+                if not re.search(r"\b(remove|delete|hata|decrease)\b", t):
+                    n = pending["quantity"]
+                    portion = pending["portion"]
+                    if t.isdecimal():
+                        t = "number " + t
             selected = resolve(t, items)
+            if a == "remove" and not re.search(ordinal + "|" + label, t):
+                named_lines = [d for d in items if d["name"].casefold() in t or family(d) in t]
+                if named_lines:
+                    selected = named_lines
+                elif (
+                    len(items) == 1
+                    and set(t.split()) & words
+                    and not (set(t.split()) & set(items[0]["name"].casefold().split()))
+                ):
+                    selected = []
+            if a == "remove" and len(selected) != 1 and items:
+                listing = " · ".join(
+                    f"{i}. {d['name']} × {d['quantity']}" for i, d in enumerate(items, 1)
+                )
+                return reply(
+                    "clarify",
+                    f"Which cart item should I remove? {listing}. Reply with a number. Nothing changed.",
+                    dict(pending_removal=dict(revision=cart["revision"], quantity=n, portion=portion)),
+                )
             if len(selected) != 1:
                 return ask("Which cart item should change?")
             old = selected[0]
             if a == "remove":
-                remaining = (
-                    old["quantity"] - n
-                    if re.search(r"\b(remove|decrease)\s+(one|two|three|\d+)\b", t)
-                    else 0
-                )
+                remaining = old["quantity"] - n if portion else 0
                 if remaining < 0:
                     return ask("The cart has fewer portions. How many should remain?")
                 current = await mutate(
@@ -710,7 +764,11 @@ async def act(s):
                     dish_id=old["id"],
                     quantity=max(1, remaining),
                 )
-                return reply("cart", "Cart updated.", current)
+                return reply(
+                    "cart",
+                    f"Removed {old['quantity'] - remaining} × {old['name']}. Cart total ₹{current['total']}.",
+                    current,
+                )
             return await review(await mutate(operation="set", dish_id=old["id"], quantity=n))
         choices = (
             prev.get("data", {}).get("items", [])
@@ -765,10 +823,20 @@ async def act(s):
                 rid = venues_found[0]["id"]
             elif len(chosen) == 1:
                 rid = chosen[0]["restaurant_id"]
+            elif re.search(ordinal + "|" + label + r"|\b(?:this|that|its|restaurant|from|for)\b", t):
+                return ask(
+                    "Which restaurant do you mean? Choose a displayed restaurant or enter its name."
+                )
             else:
-                return ask("Which displayed restaurant or restaurant ID?")
-            f = {"restaurant_id": rid, **combine(prev.get("filters", {}), f)}
-            count = 25
+                rid = prev.get("filters", {}).get("restaurant_id") or (
+                    items[0]["restaurant_id"] if items else None
+                )
+            if rid:
+                f = {"restaurant_id": rid, **combine(prev.get("filters", {}), f)}
+                count = 25
+            else:
+                f.update(occasion="general")
+                count = 10
             a = "search"
         if a == "menu_search":
             if not choices or not f.get("restaurant_id"):
@@ -804,11 +872,18 @@ async def act(s):
             selected = ranked(eligible, mode)
             return reply(
                 "suggest",
-                labels[mode] + " from the displayed options.",
+                labels[mode]
+                + " from the displayed options."
+                + (
+                    f" My pick is number {choices.index(selected[0]) + 1} in that list. Say ‘add that’ to select it."
+                    if a == "recommend"
+                    else ""
+                ),
                 dict(
                     items=selected[:1] if a == "recommend" else selected,
                     quantity=n,
                     recommendation=a == "recommend",
+                    position=choices.index(selected[0]) + 1 if a == "recommend" else None,
                 ),
             )
         if (
@@ -848,6 +923,18 @@ async def act(s):
             )
             if not selected:
                 return ask("Which displayed dish number should I add?")
+            if (
+                len(selected) > 1
+                and prev.get("latest", {}).get("data", {}).get("recommendation")
+                and not re.search(r"\b(original|previous|earlier|full list)\b", t)
+            ):
+                return ask(
+                    "I just highlighted one dish. Do you mean the original numbered list? Specify the positions from the original list. Nothing changed."
+                )
+            if len({i["restaurant_id"] for i in [*items, *selected]}) > 1:
+                return ask(
+                    "Those dishes are from different restaurants. One cart can use only one restaurant. Which dish should I keep? Nothing changed."
+                )
             if any(
                 not f.get("min_spice", 0) <= d["spice_level"] <= f.get("max_spice", 5) for d in selected
             ):
@@ -929,6 +1016,20 @@ async def act(s):
                 limit=max(count, 12),
             )
             hits = results["items"]
+            # For a single best meal, show the winning venue's menu so positions can be ordered together.
+            meal_menu = bool(
+                hits
+                and a == "search"
+                and f.get("occasion") in ("breakfast", "lunch", "dinner")
+                and not f.get("restaurant_id")
+                and re.search(r"\b(?:best|ideal|perfect)\b", t)
+                and not re.search(r"\b(?:options|restaurants|places|different|top|\d+ dishes)\b", t)
+            )
+            if meal_menu:
+                winner = hits[0]
+                f["restaurant_id"] = winner["restaurant_id"]
+                menu = await call("get_menu", **f, **extras, limit=25)
+                hits = [winner] + [d for d in menu["items"] if d["id"] != winner["id"]]
             if a == "replace":
                 hits = [d for d in hits if d["id"] != old["id"]]
             if not hits:
@@ -943,12 +1044,14 @@ async def act(s):
                     and not re.search(r"\bfrom\b", t)
                     and not set(f.get("query", "").split()).intersection(results["filters"]["allergens"])
                 ):
-                    alternatives = await options(call, f, n, cart["total"])
+                    alternatives = await options(
+                        call, f, n, cart["total"], recent=prev.get("recent", []) if occasion(t) else None
+                    )
                     if alternatives:
                         requested = f.get("query") or f.get("cuisine") or "your request"
                         return reply(
                             "refuse" if a == "add" else "suggest",
-                            f"No exact match for {requested} within your limits. These are different dishes for {n} portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+                            f"No exact match for {requested} in {s['profile']['city']} within your limits. These are different dishes for {n} portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
                             dict(items=alternatives, quantity=n, alternative=True),
                         )
                     if n == 1 and f.get("budget") and not s["profile"].get("budget"):
@@ -1016,6 +1119,12 @@ async def act(s):
                             visible.append(d)
                             if len(visible) == count:
                                 break
+                if meal_menu:
+                    reason += (
+                        f". These options are all from {top['restaurant']} so you can order together"
+                    )
+                elif "menu" in t and not f.get("restaurant_id"):
+                    reason += f". Showing eligible dishes in {s['profile']['city']}. Choose Menu on a dish to see its restaurant"
                 if "distance_km" in top:
                     origin = "city centre" if s["profile"].get("lat") is None else "your saved location"
                     reason = (
