@@ -1,7 +1,6 @@
 """Server-driven NiceGUI views. No application JavaScript."""
 
 import asyncio
-import csv
 import math
 import os
 import secrets
@@ -14,6 +13,7 @@ from nicegui import app as gui
 from nicegui import ui
 
 from . import facts
+from .artwork import art
 from .cart_checks import batch, verified
 from .commerce import effective_limits, known
 from .db import cities, production, secret
@@ -23,10 +23,6 @@ from .stream import compare
 from .voice import playback
 
 base = "http://127.0.0.1:" + os.getenv("PORT", "8000")
-
-
-with Path(__file__).with_name("images.csv").open(encoding="utf8") as source:
-    art = {r["id"]: r["path"] for r in csv.DictReader(source)}
 
 
 def picture(d, css="photo"):
@@ -243,14 +239,34 @@ async def connect(ticket: str):
         note(
             "Only approve a connection you started. The client will have these permissions for one hour."
         )
-        for scope in data["scopes"]:
-            ui.label(scope)
+        descriptions = {
+            "restaurants:read": "Search restaurants and dishes",
+            "menu:read": "Read restaurant menus",
+            "cart:read": "Read your cart and preview checkout",
+            "cart:write": "Add, edit, replace or clear cart items",
+            "orders:read": "Read your order history and tracking",
+            "orders:write": "Place confirmed orders and cancel eligible orders",
+        }
+        choices = {
+            scope: ui.checkbox(f"{descriptions[scope]} ({scope})", value=scope in data["scopes"])
+            for scope in data["available"]
+        }
+        if set(choices) != set(descriptions):
+            note(
+                "Only permissions requested by this client are available. Reconnect with the required scopes to request more."
+            )
         note(
             "Cart and order access can reveal your delivery address. Write access permits changes, orders and cancellations."
         )
 
         async def decide(choice):
-            result = await api("consent/" + ticket + "/" + choice, {})
+            chosen = [scope for scope, box in choices.items() if box.value]
+            if choice == "allow" and not chosen:
+                ui.notify("Choose at least one permission or deny access.")
+                return
+            result = await api(
+                "consent/" + ticket + "/" + choice, {"scopes": chosen} if choice == "allow" else {}
+            )
             if result:
                 ui.navigate.to(result["url"])
 

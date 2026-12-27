@@ -23,6 +23,7 @@ def test_all_menus_and_art():
     with httpx.Client(base_url=os.environ["BASE_URL"], timeout=45, trust_env=False) as c:
         for path in {r["path"] for r in rows}:
             response = c.get(path).raise_for_status()
+            assert response.headers["content-type"] == "image/webp"
             assert response.content[8:12] == b"WEBP" and "max-age" in response.headers["cache-control"]
         seen = set()
         for city in cities:
@@ -41,6 +42,7 @@ def test_all_menus_and_art():
                 for d in menu["items"]:
                     assert d["restaurant_id"] == k and mapping[d["id"]]["name"] == d["name"]
                     assert mapping[d["id"]]["cuisine"] == r["cuisine"]
+                    assert d["image_url"] == os.environ["BASE_URL"] + mapping[d["id"]]["path"]
                     seen.add(d["id"])
         assert seen == official_dishes.keys()
 

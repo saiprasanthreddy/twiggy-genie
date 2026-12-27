@@ -5,3 +5,11 @@ POST /api/eval/token remains the competition entry point for a fresh isolated si
 Personal access uses opaque, revocable, MCP-only bearer tokens with a 24-hour lifetime. The database retains only token digests. OAuth uses public dynamic registration with allowlisted callbacks, resource binding, S256 PKCE, 5-minute consent requests, single-use 90-second authorization codes and 1-hour MCP tokens. Discovery starts at /.well-known/oauth-protected-resource/mcp. No third-party password collection. Pending authorization state lives on the single worker and resets on restart. Revoke through the website. See [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization).
 
 restaurants:read permits search with dish details. menu:read permits menu retrieval. cart:read includes delivery address and preview. cart:write can alter the cart and see its result. orders:read includes order history. orders:write permits confirmation and cancellation. Grant write permissions only to trusted clients. External clients are responsible for obtaining human consent. The service enforces owner, expiry, cart matching, single use, high-value flag and commerce rules. Tool history contains tool, status and timing. Do not enable request body or credential logging.
+
+## Choosing permissions
+
+Reconnect the app and check the permissions in the Twiggy consent screen. A client registering without a scope can request all six permissions. If authorization also omits scopes, only the two catalogue permissions start checked. Explicit registration and authorization lists remain upper bounds. Approval can narrow them. No existing token gains access. Restricted clients may need fresh registration. For personal tokens use Account → AI integrations to regenerate with selected access.
+
+Missing grants produce a tool error with an OAuth challenge. Invalid credentials receive HTTP 401. Clients may require manual reconnection. Use Account → Profile → Save preferences to change personal settings. MCP credentials cannot edit that profile. Review allergens separately.
+
+See the [MCP release report](MCP_RELEASE_REPORT.md).

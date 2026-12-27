@@ -1,7 +1,6 @@
 """MCP-only delegated access. OAuth state is deliberately transient on the single worker."""
 
 import hashlib
-import os
 import re
 import secrets
 import time
@@ -23,14 +22,10 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAu
 from pydantic import AnyHttpUrl, Field
 from sqlalchemy import select
 
+from .artwork import origin
 from .commerce import Strict
 from .db import connections, engine, logs, production, secret, users
 
-origin = (
-    "https://" + os.environ["PUBLIC_HOST"]
-    if production
-    else "http://127.0.0.1:" + os.getenv("PORT", "8000")
-)
 resource = origin + "/mcp"
 permissions = dict(
     search_restaurants="restaurants:read",
@@ -49,6 +44,10 @@ active: ContextVar[frozenset | None] = ContextVar("scopes", default=None)
 
 def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+class Consent(Strict):
+    scopes: list[str] | None = Field(None, min_length=1, max_length=len(scopes))
 
 
 class Grant(Strict):
@@ -160,7 +159,14 @@ class Provider(OAuthAuthorizationServerProvider):
         if not callback(str(params.redirect_uri)):
             raise AuthorizeError("invalid_request")
         key = secrets.token_urlsafe(32)
-        pending[key] = (time.time() + 300, client.client_id, params)
+        # Registration is a ceiling. Only an authorization request and the user's
+        # approval issue a credential. Older restricted registrations stay restricted.
+        registered = set((client.scope or "").split())
+        offered = set(params.scopes) if params.scopes is not None else registered
+        if not offered or not offered <= registered <= set(scopes):
+            raise AuthorizeError("invalid_scope", "Select a supported permission.")
+        selected = offered if params.scopes is not None else offered.intersection(default)
+        pending[key] = (time.time() + 300, client.client_id, params, sorted(offered), sorted(selected))
         return origin + "/connect?ticket=" + key
 
     async def load_authorization_code(self, client, authorization_code):
@@ -254,25 +260,28 @@ def install_access(app, authenticate):
         expire()
         if key not in pending:
             raise HTTPException(400, "Expired connection request")
-        params = pending[key][2]
-        return dict(redirect=str(params.redirect_uri), scopes=params.scopes or default)
+        _, _, params, offered, selected = pending[key]
+        return dict(redirect=str(params.redirect_uri), scopes=selected, available=offered)
 
     @app.post("/api/consent/{key}/{decision}")
-    async def approve(key: str, decision: str, uid=Depends(authenticate)):
+    async def approve(key: str, decision: str, body: Consent | None = None, uid=Depends(authenticate)):
         expire()
         item = pending.pop(key, None)
         if not item:
             raise HTTPException(400, "Expired connection request")
-        _, cid, params = item
+        _, cid, params, offered, selected = item
         uri = str(params.redirect_uri)
         if decision != "allow":
             return dict(url=construct_redirect_uri(uri, state=params.state, error="access_denied"))
+        approved = sorted(set(body.scopes if body is not None and body.scopes is not None else selected))
+        if not approved or not set(approved).issubset(offered):
+            raise HTTPException(400, "Select permissions from the requested scopes.")
         async with engine.connect() as c:
             version = await c.scalar(select(users.c.version).where(users.c.id == uid))
         raw = secrets.token_urlsafe(32)
         code = AuthorizationCode(
             code=raw,
-            scopes=params.scopes or default,
+            scopes=approved,
             client_id=cid,
             subject=uid,
             expires_at=time.time() + 90,
@@ -306,7 +315,9 @@ def install_access(app, authenticate):
         uris = [str(u) for u in body.redirect_uris or []]
         if len(uris) != 1 or not callback(uris[0]) or body.token_endpoint_auth_method != "none":
             return JSONResponse({"error": "invalid_client_metadata"}, 400)
-        requested = (body.scope or " ".join(default)).split()
+        # A scope-omitting client can request individual scopes later. This is
+        # only client metadata, never an access token or an automatic grant.
+        requested = scopes if body.scope is None else body.scope.split()
         if not requested or not set(requested) <= set(scopes):
             return JSONResponse({"error": "invalid_client_metadata"}, 400)
         data = dict(

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import mimetypes
 import re
 import secrets
 import time
@@ -122,12 +123,17 @@ async def guard(request, call_next):
             else:
                 uid = await authenticate(request)
         except HTTPException:
+            challenge = (
+                f'Bearer resource_metadata="{access.origin}/.well-known/oauth-protected-resource/mcp"'
+            )
+            if raw:
+                challenge += (
+                    ', error="invalid_token", error_description="Expired, revoked or invalid token"'
+                )
             return JSONResponse(
                 {"detail": "Bearer required"},
                 401,
-                headers={
-                    "WWW-Authenticate": f'Bearer resource_metadata="{access.origin}/.well-known/oauth-protected-resource/mcp"'
-                },
+                headers={"WWW-Authenticate": challenge},
             )
         granted = access.active.set(allowed)
         token = identity.set(uid)
@@ -358,5 +364,6 @@ async def chat(request: Request, a: Chat, uid=Depends(authenticate)):
 
 install(app, authenticate)
 app.mount("/voice", StaticFiles(directory=Path(__file__).with_name("voice_assets")), name="voice")
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/plates", StaticFiles(directory=Path(__file__).with_name("plates")), name="plates")
 mount(app)

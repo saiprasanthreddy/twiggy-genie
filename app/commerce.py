@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import select
 
 from . import facts
+from .artwork import art, origin
 from .db import (
     center,
     cities,
@@ -366,7 +367,14 @@ async def discover(c, p, a):
         hits = ranked(hits, a.sort)
     return Result(
         message=f"{len(hits)} matching dishes",
-        data=dict(items=hits[a.offset : a.offset + a.limit], count=len(hits), filters=rule),
+        data=dict(
+            items=[
+                dict(d, image_url=origin + art[d["id"]], image_type="representative illustration")
+                for d in hits[a.offset : a.offset + a.limit]
+            ],
+            count=len(hits),
+            filters=rule,
+        ),
     )
 
 

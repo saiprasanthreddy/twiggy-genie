@@ -5,15 +5,46 @@ import os
 from contextvars import ContextVar
 from typing import Any, cast
 
+from mcp import types
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from .access import active, permissions
+from .access import active, origin, permissions
 from .commerce import Result, execute, tools
 
 identity: ContextVar[str] = ContextVar("identity")
 host = os.getenv("PUBLIC_HOST", "localhost")
-mcp = FastMCP(
+
+
+class CommerceServer(FastMCP):
+    async def list_tools(self):
+        definitions = await super().list_tools()
+        for tool in definitions:
+            schemes = [{"type": "oauth2", "scopes": [permissions[tool.name]]}]
+            cast(Any, tool).securitySchemes = schemes
+            tool.meta = {**(tool.meta or {}), "securitySchemes": schemes}
+        return definitions
+
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
+        granted = active.get()
+        needed = permissions.get(name)
+        if granted is not None and needed and needed not in granted:
+            required = " ".join(sorted(granted | {needed}))
+            message = f"Required scope: {needed}. Reauthorize with this permission. No action taken."
+            challenge = (
+                f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/mcp", '
+                f'error="insufficient_scope", error_description="Missing {needed}", scope="{required}"'
+            )
+            return types.CallToolResult(
+                isError=True,
+                content=[types.TextContent(type="text", text=message)],
+                structuredContent=Result(ok=False, message=message).model_dump(),
+                _meta={"mcp/www_authenticate": [challenge]},
+            )
+        return await super().call_tool(name, arguments)
+
+
+mcp = CommerceServer(
     "Twiggy Genie",
     stateless_http=True,
     json_response=True,
@@ -36,7 +67,17 @@ def register(name, model, description):
     sig = inspect.signature(model).replace(return_annotation=Result)
     cast(Any, invoke).__signature__ = sig
     invoke.__annotations__ = {p.name: p.annotation for p in sig.parameters.values()} | {"return": Result}
-    mcp.add_tool(invoke, name=name, description=description)
+    write = permissions[name].endswith(":write")
+    mcp.add_tool(
+        invoke,
+        name=name,
+        description=description,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=not write,
+            destructiveHint=write,
+            openWorldHint=False,
+        ),
+    )
 
 
 for name, (model, description) in tools.items():

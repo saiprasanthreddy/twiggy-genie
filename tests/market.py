@@ -1,8 +1,11 @@
 """Isolated storefront acceptance run via scripts/check.py."""
 
+import base64
+import hashlib
 import os
 import secrets
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -86,6 +89,45 @@ with sync_playwright() as pw:
     click("Done")
     click("Revoke token")
     page.get_by_text("0 active credentials", exact=False).wait_for()
+    callback = "http://127.0.0.1:8891/callback"
+    client = page.request.post(
+        base + "/register", data=dict(redirect_uris=[callback], token_endpoint_auth_method="none")
+    ).json()["client_id"]
+    verifier = secrets.token_urlsafe(48)
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    )
+    params = dict(client_id=client, redirect_uri=callback, resource=base + "/mcp")
+    page.route(
+        callback + "*",
+        lambda route: route.fulfill(status=200, content_type="text/plain", body="Callback"),
+    )
+    page.goto(
+        base
+        + "/authorize?"
+        + urlencode(
+            dict(
+                **params,
+                response_type="code",
+                state="market",
+                code_challenge=challenge,
+                code_challenge_method="S256",
+            )
+        )
+    )
+    page.get_by_text("Authorize AI access?", exact=True).wait_for()
+    boxes = page.get_by_role("checkbox")
+    assert boxes.count() == 6 and page.locator('[role="checkbox"][aria-checked="true"]').count() == 2
+    boxes.filter(has_text="cart:read").click()
+    click("Allow access")
+    page.wait_for_url(callback + "*")
+    code = parse_qs(urlsplit(page.url).query)["code"][0]
+    grant = page.request.post(
+        base + "/token",
+        form=dict(**params, grant_type="authorization_code", code_verifier=verifier, code=code),
+    )
+    assert set(grant.json()["scope"].split()) == {"restaurants:read", "menu:read", "cart:read"}
+    print("OAuth checkbox consent passed")
     assert not errors, errors
     print("Storefront, menu, quantity, assistant, login and session passed")
     browser.close()
