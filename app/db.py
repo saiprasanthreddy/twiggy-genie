@@ -203,6 +203,16 @@ messages = table(
     C("question", String),
     C("answer", JSON),
 )
+connections = table(
+    "mcp_connections",
+    pk(),
+    C("owner", ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False),
+    C("label", String(120), nullable=False),
+    C("digest", String(64), unique=True, nullable=False),
+    C("scopes", JSON, nullable=False),
+    C("expires", Integer, nullable=False),
+    C("version", Integer, nullable=False),
+)
 logs = table(
     "tool_logs",
     C("id", Integer, primary_key=True),

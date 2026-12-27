@@ -8,6 +8,7 @@ from typing import Any, cast
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
+from .access import active, permissions
 from .commerce import Result, execute, tools
 
 identity: ContextVar[str] = ContextVar("identity")
@@ -27,6 +28,9 @@ mcp = FastMCP(
 
 def register(name, model, description):
     async def invoke(**kwargs) -> Result:
+        scopes = active.get()
+        if scopes is not None and permissions[name] not in scopes:
+            return Result(ok=False, message="Required scope: " + permissions[name])
         return await execute(identity.get(), name, model.model_validate(kwargs))
 
     sig = inspect.signature(model).replace(return_annotation=Result)

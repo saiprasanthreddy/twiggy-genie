@@ -1,5 +1,11 @@
 # Twiggy Genie
 
+[Marketplace](https://twiggy-genie-imdd.onrender.com/genie) · [Full chat](https://twiggy-genie-imdd.onrender.com/chat) · [Connect MCP](MCP_CONNECTION_GUIDE.md) · [AI results](AI_ACCURACY_REPORT.md) · [QA evidence](QA_TEST_REPORT.md) · [Artwork](IMAGE_COVERAGE.md)
+
+![Marketplace](docs/market.png)
+
+Signup has two steps. Confirm delivery and safety preferences before browsing. Set persistent allergies in Profile. The catalogue uses original representative illustrations. Open Genie while browsing or choose Ask Genie for full chat. The server migration is now 005. Run python scripts/check.py tests/market.py tests/browser.py tests/dictation.py for local browser checks.
+
 [Open the demo](https://twiggy-genie-imdd.onrender.com) · [API docs](https://twiggy-genie-imdd.onrender.com/docs) · [Readiness](https://twiggy-genie-imdd.onrender.com/health/ready) · [CI](https://github.com/saiprasanthreddy/twiggy-genie/actions)
 
 Render Free may take a minute to wake up. Gemini proposes search filters, with Groq and rule-based fallbacks. Checkout uses deterministic tools. English dictation runs locally. Sent searches can go to hosted providers. Use fictional details.

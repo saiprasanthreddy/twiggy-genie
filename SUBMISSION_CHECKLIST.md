@@ -24,3 +24,10 @@
 Twiggy Genie helps users find meals across six Indian cities through a Python chat interface or an authenticated MCP client.  
 Eight tools share dietary checks, cart totals, expiring order previews and simulated delivery tracking.  
 The project includes the official catalogue, automated evaluations, browser tests and a technical walkthrough.
+## Final handoff
+
+- [x] Local authentication, commerce, image coverage, UI, regression and SDK checks
+- [x] Record strict AI misses and official infeasible request
+- [ ] Verify deployed health, migration 005, scoped MCP and live model traces before submission
+- [ ] Human review of demo, physical microphone and optional third-party linking
+- [ ] Submit the repository and live URLs using the competition portal

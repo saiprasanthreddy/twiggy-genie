@@ -158,6 +158,17 @@ def interpret(t, result, last):
         return dict(result, action="unavailable")
     if re.search(r"\d+\s*(?:percent|%).*(?:rat|star)", t):
         return dict(result, action="rating_question", filters={})
+    if re.fullmatch(
+        r"(?:show (?:me )?|view |check )?(?:my |the )?(?:cart|basket|total|bill)(?: kitna (?:hua|hai))?|(?:how much is|what is|what's) (?:my |the )?(?:total|bill|cart total)",
+        t,
+    ):
+        return dict(result, action="view")
+    if re.fullmatch(r"(?:where(?: is|'s)|track|locate) (?:my |the )?order", t):
+        return dict(result, action="track")
+    if re.fullmatch(r"(?:please )?place (?:the|my|this) order", t):
+        return dict(result, action="preview")
+    if re.fullmatch(r"(?:give me |add )?(?:the )?same (?:item|dish)(?: again)?", t):
+        return dict(result, action="pick", text="add same cart item")
     if re.fullmatch(r"(hi|hey|hello|namaste)( there)?", t):
         return dict(result, action="greet")
     if re.fullmatch(

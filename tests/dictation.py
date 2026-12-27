@@ -34,15 +34,21 @@ def check():
         page.on("request", lambda r: requests.append((r.method, r.url)))
         page.goto(base)
         page.get_by_text("Start ordering", exact=True).click()
+        page.get_by_label("Full name").wait_for()
         for label, val in [
             ("Email", secrets.token_hex(6) + "@example.org"),
             ("Password", "test-only-voice"),
-            ("Your name", "Test"),
-            ("Delivery address", "Test Street"),
+            ("Full name", "Test"),
+            ("Confirm password", "test-only-voice"),
         ]:
             page.get_by_label(label).first.fill(val)
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(1200)
         page.get_by_role("button", name="Create account").click()
+        page.get_by_label("Delivery address", exact=True).fill("Market Road")
+        page.wait_for_timeout(600)
+        page.get_by_text("Finish signup", exact=True).click()
+        page.locator(".venue").first.wait_for()
+        page.goto(os.environ["BASE_URL"] + "/chat")
         box = page.get_by_placeholder("Ask Genie for a dish…")
         box.wait_for()
         page.wait_for_function(

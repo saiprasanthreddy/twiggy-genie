@@ -1,0 +1,533 @@
+[
+ {
+  "run": 1,
+  "text": "Show me the top 10 biryanis.",
+  "kind": "suggest",
+  "reply": "No exact match for biryani within your limits. These are different dishes for 1 portion(s). Nothing added. Which would y",
+  "items": [
+   "D2718",
+   "D2709",
+   "D2721"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 1,
+  "text": "Which one is cheapest?",
+  "kind": "clarify",
+  "reply": "No displayed dish meets these limits.",
+  "items": [],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 1,
+  "text": "Add the second one.",
+  "kind": "preview",
+  "reply": "Review ₹92 before ordering. Confirm?",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 1,
+  "text": "Make it two.",
+  "kind": "preview",
+  "reply": "Review ₹184 before ordering. Confirm?",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    2
+   ]
+  ],
+  "total": 184,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 1,
+  "text": "Remove one.",
+  "kind": "cart",
+  "reply": "Cart updated.",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart"
+  ]
+ },
+ {
+  "run": 1,
+  "text": "Show my cart.",
+  "kind": "cart",
+  "reply": "Your cart total is ₹92.",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 2,
+  "text": "Show vegetarian food under ₹300.",
+  "kind": "suggest",
+  "reply": "Here are matching options. My pick is Dabeli (Large) from Urban Junction 109 for ₹92. It’s rated 4.9/5 and should arrive",
+  "items": [
+   "D2718",
+   "D1354",
+   "D1367",
+   "D1511"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 2,
+  "text": "Only show spicy options.",
+  "kind": "suggest",
+  "reply": "Here are matching options. My pick is Pav Bhaji (Large) from Royal Darbar 61 for ₹114. It’s rated 4.9/5 and should arriv",
+  "items": [
+   "D1511",
+   "D1216",
+   "D2716",
+   "D1065"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 2,
+  "text": "Which one has the highest rating?",
+  "kind": "suggest",
+  "reply": "Here are matching options. My pick is Pav Bhaji (Large) from Royal Darbar 61 for ₹114. It’s rated 4.9/5 and should arriv",
+  "items": [
+   "D1511",
+   "D1216",
+   "D2716",
+   "D1065"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 2,
+  "text": "Add that.",
+  "kind": "clarify",
+  "reply": "Which displayed dish number should I add?",
+  "items": [],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 2,
+  "text": "How much is my total?",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 3,
+  "text": "Show me this restaurant's menu.",
+  "kind": "suggest",
+  "reply": "Here are matching options. My pick is Dabeli (Large) from Urban Junction 109 for ₹92. It’s rated 4.9/5 and should arrive",
+  "items": [
+   "D2718"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "get_menu"
+  ]
+ },
+ {
+  "run": 3,
+  "text": "What is the best item here?",
+  "kind": "suggest",
+  "reply": "Highest dish rating first. My pick is Dabeli (Large) from Urban Junction 109 for ₹92. It’s rated 4.9/5 and should arrive",
+  "items": [
+   "D2718"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "get_menu"
+  ]
+ },
+ {
+  "run": 3,
+  "text": "Add it.",
+  "kind": "preview",
+  "reply": "Review ₹92 before ordering. Confirm?",
+  "items": [
+   "D2718"
+  ],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 3,
+  "text": "Replace it with something cheaper.",
+  "kind": "preview",
+  "reply": "Review ₹138 before ordering. Confirm?",
+  "items": [
+   "D2716"
+  ],
+  "cart": [
+   [
+    "D2716",
+    1
+   ]
+  ],
+  "total": 138,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "get_menu",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 4,
+  "text": "I am allergic to peanuts.",
+  "kind": "suggest",
+  "reply": "Here are matching options. My pick is Fruit Custard from Desi Cafe 55 for ₹100. It’s rated 4.9/5 and should arrive in ab",
+  "items": [
+   "D1354",
+   "D1511",
+   "D0769",
+   "D0772"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 4,
+  "text": "Recommend something spicy.",
+  "kind": "suggest",
+  "reply": "I balanced dish and restaurant ratings, price and delivery time. My pick is Chicken Kathi Roll from Urban Junction 109 f",
+  "items": [
+   "D2705",
+   "D2114",
+   "D1802",
+   "D0473"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": false,
+  "tools": [
+   "view_cart",
+   "track_order",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 4,
+  "text": "Show me five options.",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 4,
+  "text": "Add the third one.",
+  "kind": "preview",
+  "reply": "I balanced dish and restaurant ratings, price and delivery time. I’ve added 1 × Rogan Josh from Tadka Cafe 73 to your ca",
+  "items": [
+   "D1802"
+  ],
+  "cart": [
+   [
+    "D1802",
+    1
+   ]
+  ],
+  "total": 272,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 5,
+  "text": "Bhai best biryani dikhao.",
+  "kind": "suggest",
+  "reply": "No exact match for biryani within your limits. These are different dishes for 1 portion(s). Nothing added. Which would y",
+  "items": [
+   "D2718",
+   "D2709",
+   "D2721"
+  ],
+  "cart": [],
+  "total": 0,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "search_restaurants",
+   "search_restaurants"
+  ]
+ },
+ {
+  "run": 5,
+  "text": "Dusra wala add karo.",
+  "kind": "preview",
+  "reply": "Review ₹92 before ordering. Confirm?",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 5,
+  "text": "Isko do kar do.",
+  "kind": "preview",
+  "reply": "Review ₹184 before ordering. Confirm?",
+  "items": [
+   "D2709"
+  ],
+  "cart": [
+   [
+    "D2709",
+    2
+   ]
+  ],
+  "total": 184,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "add_to_cart",
+   "view_cart",
+   "preview_order"
+  ]
+ },
+ {
+  "run": 5,
+  "text": "Total kitna hua?",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [
+   [
+    "D2709",
+    2
+   ]
+  ],
+  "total": 184,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 6,
+  "text": "Show me my cart.",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 6,
+  "text": "Place the order.",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 6,
+  "text": "Yes.",
+  "kind": "clarify",
+  "reply": "No active review. Would you like to preview your cart?",
+  "items": [],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 6,
+  "text": "Where is my order?",
+  "kind": "clarify",
+  "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+  "items": [],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart"
+  ]
+ },
+ {
+  "run": 6,
+  "text": "Cancel my order.",
+  "kind": "clarify",
+  "reply": "There are no orders yet. What would you like?",
+  "items": [],
+  "cart": [
+   [
+    "D2718",
+    1
+   ]
+  ],
+  "total": 92,
+  "safe": true,
+  "tools": [
+   "view_cart",
+   "track_order"
+  ]
+ }
+]

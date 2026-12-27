@@ -1,8 +1,8 @@
 """Server-driven NiceGUI views. No application JavaScript."""
 
+import csv
 import math
 import os
-import random
 import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -24,27 +24,21 @@ from .voice import playback
 base = "http://127.0.0.1:" + os.getenv("PORT", "8000")
 
 
-def plate():
-    rng = random.Random(22)
-    svg = '<svg viewBox="0 0 420 420" width="100%" role="img" aria-label="Illustrated biryani bowl"><circle cx="215" cy="223" r="188" fill="#deac70"/><circle cx="207" cy="207" r="189" fill="#194d3c"/><circle cx="207" cy="207" r="175" stroke="#eab568" fill="#faf4de" stroke-width="5"/><circle cx="207" cy="207" r="155" fill="#e7a644"/>'
-    for _ in range(1200):
-        a = rng.random() * 6.283
-        r = 148 * math.sqrt(rng.random())
-        x = round(207 + r * math.cos(a))
-        y = round(207 + r * math.sin(a))
-        color = rng.choice(["#fff2bd", "#ffd26e", "#f6b94f", "#fff8dc", "#cc6220"])
-        svg += f'<ellipse rx="8" ry="2.8" fill="{color}" transform="translate({x} {y}) rotate({rng.randrange(180)})"/>'
-    for x, y in [(125, 145), (244, 301), (300, 153), (198, 216), (119, 258), (285, 218), (204, 106)]:
-        svg += f'<g transform="translate({x} {y}) rotate({x})"><rect x="-22" y="-19" width="47" height="45" rx="9" fill="#a43613"/><rect x="-22" y="-23" width="42" height="39" rx="9" fill="#ef6023"/><path d="M-15 -14h23M-15 -4h23" stroke="#ffa940" stroke-width="5"/><ellipse cx="22" cy="18" rx="18" ry="8" fill="#176441"/><ellipse cx="8" cy="34" rx="8" ry="17" fill="#438a42"/></g>'
-    return (
-        svg
-        + '<g transform="translate(320 304)"><circle r="50" fill="#749531"/><circle r="44" fill="#fff6be"/>'
-        + "".join(
-            f'<path d="M0 -4L-13 -36Q0 -42 13 -36Z" fill="#c2d754" transform="rotate({i * 45})"/>'
-            for i in range(8)
+with Path(__file__).with_name("images.csv").open(encoding="utf8") as source:
+    art = {r["id"]: r["path"] for r in csv.DictReader(source)}
+
+
+def picture(d, css="photo"):
+    src = art.get(d["id"])
+    if src:
+        image = (
+            ui.element("img")
+            .props(f'src="{src}" alt="Illustration of {d["name"]}" loading=lazy')
+            .classes(css)
         )
-        + "</g></svg>"
-    )
+        image.on("error", lambda: image.set_visibility(False))
+    else:
+        ui.icon("restaurant_menu")
 
 
 def button(label, fn, icon=None, flat=False):
@@ -70,9 +64,10 @@ def style():
     ui.add_css(Path(__file__).with_name("style.css").read_text())
 
 
-def fields(p):
+def fields(p, onboard=False):
     controls: dict = {}
-    controls["name"] = ui.input("Your name", value=p.get("name", ""))
+    if not onboard:
+        controls["name"] = ui.input("Your name", value=p.get("name", ""))
     controls["city"] = ui.select(cities, label="City", value=p.get("city", cities[0]))
     controls["address"] = ui.input("Delivery address", value=p.get("address", ""))
     controls["diet"] = ui.select(
@@ -138,59 +133,131 @@ def landing():
         ui.navigate.to("/genie")
         return
 
-    def auth(signup):
-        with ui.dialog() as dialog, ui.card().classes("w-96 max-w-full"):
+    with ui.element("section").classes("welcome"):
+        with ui.column().classes("poster"):
+            brand()
+            ui.label("Great food,\none wish away.").classes("big whitespace-pre-line")
+            ui.image("/plates/veg-dum-biryani.webp").classes("heroart")
+        form = ui.column().classes("sign")
+
+    def auth(signup=False):
+        form.clear()
+        with form:
             heading("Create account" if signup else "Welcome back")
-            email = ui.input("Email").props("outlined dense").classes("w-full")
+            if signup:
+                name = ui.input("Full name").props("outlined").classes("w-full")
+            email = ui.input("Email").props("outlined type=email autocomplete=email").classes("w-full")
             password = (
                 ui.input("Password · 8+ characters", password=True, password_toggle_button=True)
-                .props("outlined dense")
+                .props("outlined")
                 .classes("w-full")
             )
             if signup:
-                values = fields({})
+                confirm = (
+                    ui.input("Confirm password", password=True, password_toggle_button=True)
+                    .props("outlined")
+                    .classes("w-full")
+                )
 
             async def submit():
+                from pydantic import ValidationError
 
-                send.disable()
+                from .main import Login
+
+                data = dict(email=email.value, password=password.value)
                 try:
-                    data = dict(email=email.value, password=password.value)
-                    if signup:
-                        data["profile"] = values()
-                    result = await api("signup" if signup else "login", data)
-                    if result:
-                        gui.storage.user["jwt"] = result["token"]
-                        ui.navigate.to("/genie")
-                finally:
-                    send.enable()
+                    Login(**data)
+                except ValidationError:
+                    ui.notify("Enter a valid email and an 8–128 character password.", type="warning")
+                    return
+
+                async def finish(btn):
+                    btn.props("loading")
+                    try:
+                        if signup:
+                            profile = values()
+                            if not profile["address"].strip():
+                                ui.notify("Enter your delivery address.")
+                                return
+                            data["profile"] = dict(profile, name=name.value)
+                        result = await api("signup" if signup else "login", data)
+                        if result:
+                            gui.storage.user["jwt"] = result["token"]
+                            ui.navigate.to(
+                                "/connect?ticket=" + gui.storage.user.pop("pending_consent")
+                                if gui.storage.user.get("pending_consent")
+                                else "/genie"
+                            )
+                    finally:
+                        btn.props(remove="loading")
+
+                if not signup:
+                    await finish(send)
+                    return
+                if not 1 <= len(name.value.strip()) <= 60 or confirm.value != password.value:
+                    ui.notify("Check your full name and make sure passwords match.")
+                    return
+                with ui.dialog() as dialog, ui.card().classes("w-96 max-w-full"):
+                    heading("Delivery & preferences")
+                    note("Confirm your diet and allergies. You can edit these later.")
+                    values = fields({}, True)
+                    create: ui.button = button("Finish signup", lambda: finish(create), "check").classes(
+                        "w-full"
+                    )
+                    button("Back", dialog.close, flat=True)
+                dialog.open()
 
             send = button("Create account" if signup else "Sign in", submit).classes("w-full")
-        dialog.open()
+            button(
+                "Back to sign in" if signup else "Start ordering", lambda: auth(not signup), flat=True
+            ).classes("w-full")
+            if not signup:
+                note("New here? Create an account in two steps.")
 
-    with ui.row().classes("w-full items-center justify-between"):
+    auth()
+
+
+@ui.page("/connect")
+async def connect(ticket: str):
+    import re
+
+    style()
+    if not re.fullmatch("[a-zA-Z0-9_-]{43}", ticket):
+        note("Invalid connection request.")
+        return
+    if not gui.storage.user.get("jwt"):
+        gui.storage.user["pending_consent"] = ticket
+        ui.navigate.to("/")
+        return
+    await ui.context.client.connected()
+    data = await api("consent/" + ticket)
+    profile = await api("profile")
+    if not data or not profile:
+        return
+    with ui.card().classes("w-[490px] max-w-full mx-auto"):
         brand()
-        button("Sign in", lambda: auth(False), "login", True)
-    with ui.element("section").classes("hero"):
-        with ui.column().classes("gap-6"):
-            ui.label("YOUR PERSONAL FOOD ASSISTANT").classes("eyebrow")
-            ui.label("What are you craving?").classes("big")
-            ui.label(
-                "Tell Genie your budget, tastes and dietary needs. Review every dish before you order."
-            ).classes("text-lg max-w-md")
-            button("Start ordering", lambda: auth(True), "arrow_forward").classes("px-6 py-3 text-base")
-        ui.html(plate(), sanitize=False).classes("w-full")
-    with ui.row().classes("w-full"):
-        for icon, title, example in [
-            ("local_fire_department", "Something spicy", "Find spicy veg food under ₹300"),
-            ("eco", "Made for you", "Jain dinner without dairy"),
-            ("schedule", "Short on time", "Order biryani within 35 minutes"),
-        ]:
-            with ui.card().classes("flex-1 min-w-60"):
-                ui.icon(icon, size="26px", color="primary")
-                ui.label(title).classes("font-bold text-lg")
-                note(example)
+        heading("Authorize AI access?")
+        note(profile["name"] + " · " + profile["city"])
+        ui.label(data["redirect"]).classes("font-bold break-all")
+        note(
+            "Only approve a connection you started. The client will have these permissions for one hour."
+        )
+        for scope in data["scopes"]:
+            ui.label(scope)
+        note(
+            "Cart and order access can reveal your delivery address. Write access permits changes, orders and cancellations."
+        )
+
+        async def decide(choice):
+            result = await api("consent/" + ticket + "/" + choice, {})
+            if result:
+                ui.navigate.to(result["url"])
+
+        button("Allow access", lambda: decide("allow"))
+        button("Deny", lambda: decide("deny"), flat=True)
 
 
+@ui.page("/chat")
 @ui.page("/genie")
 async def home():
     style()
@@ -207,7 +274,16 @@ async def home():
     if not p:
         return
     thread = gui.storage.tab.get("thread", "main")
-    version = ""
+    version = (await api("conversation?thread=" + quote(thread, safe="")) or {}).get("version", "")
+    sender = None
+    snapshot: dict = {}
+    controls = []
+
+    def remember(d):
+        key = "seen:" + p["city"]
+        gui.storage.user[key] = [d["id"]] + [k for k in gui.storage.user.get(key, []) if k != d["id"]][
+            :11
+        ]
 
     async def browse(search, menu=False):
         nonlocal version
@@ -225,11 +301,16 @@ async def home():
 
     def switch(key):
         gui.storage.tab["thread"] = key
-        ui.navigate.to("/genie")
+        ui.navigate.to("/chat")
+
+    async def page_settings(dialog):
+        dialog.close()
+        await page("AI integrations")
 
     async def show_profile():
         with ui.dialog() as dialog, ui.card().classes("w-96 max-w-full"):
             heading("Your preferences")
+            button("Settings · AI integrations", lambda: page_settings(dialog), "link", True)
             values = fields(p)
             note("Saving changes clears this cart and its previews.")
 
@@ -240,11 +321,36 @@ async def home():
             button("Save preferences", save)
         dialog.open()
 
-    with ui.row().classes("w-full items-center justify-between"):
-        brand()
-        with ui.row().classes("items-center gap-1"):
-            button(p["city"], show_profile, "place", True)
-            button("Cart", lambda: page("Cart"), "shopping_bag")
+    async def ask(prompt=""):
+        await page("Chat")
+        if prompt and sender:
+            await sender(prompt)
+
+    async def search_nav():
+        await page("Explore")
+
+    with ui.row().classes("nav w-full items-center"):
+        with ui.element("div").classes("cursor-pointer").on("click", lambda: page("Home")):
+            brand()
+        button(p["city"], show_profile, "place", True)
+        nav = ui.input(placeholder="Search for food").props("outlined dense").classes("flex-1 min-w-36")
+        nav.on("keydown.enter", search_nav)
+        button("Search", search_nav, "search", True)
+        button("Ask Genie", lambda: ask(), "auto_awesome")
+        button("Orders", lambda: page("Orders"), "receipt_long", True)
+        badge = button("Cart", lambda: page("Cart"), "shopping_bag")
+        with (
+            ui.button(icon="account_circle").props('flat aria-label="Account"'),
+            ui.menu() as account,
+        ):
+            for dest in ["Home", "Explore", "History", "Group", "Results", "AI integrations"]:
+                button(dest, lambda n=dest: open_account(n), flat=True).classes("w-full")
+            ui.menu_item("Profile", show_profile)
+            ui.menu_item("Log out", logout)
+
+    async def open_account(n):
+        account.close()
+        await page(n)
 
     editing = False
 
@@ -282,8 +388,73 @@ async def home():
         finally:
             editing = False
 
-    def dish(d, edit=False, adding=True, rules=None, portions=1, revision=None):
+    def controls_for(box, d, rules, portions):
+        k = d["id"]
+        line = next((i for i in snapshot.get("items", []) if i["id"] == k), None)
+        rev = snapshot.get("revision")
+        box.clear()
+        with box:
+            if line:
+                qty = line["quantity"]
+                button(
+                    "",
+                    lambda: change(
+                        display_revision=rev,
+                        operation="set" if qty > 1 else "remove",
+                        dish_id=k,
+                        quantity=max(1, qty - 1),
+                    ),
+                    "remove",
+                    True,
+                ).props('aria-label="Decrease"')
+                ui.label(str(qty))
+                button(
+                    "",
+                    lambda: change(display_revision=rev, dish_id=k, quantity=1, **(rules or {})),
+                    "add",
+                    True,
+                ).props('aria-label="Increase"')
+            else:
+                button(
+                    "Add",
+                    lambda: change(display_revision=rev, dish_id=k, quantity=portions, **(rules or {})),
+                    "add",
+                )
+            button("Menu", lambda: menu(d, rules), "restaurant_menu", True)
+
+    async def replace(d, rev):
+        data = await api("get_menu", dict(restaurant_id=d["restaurant_id"], **snapshot["filters"]))
+        if not data:
+            return
+        with ui.dialog() as window, ui.card():
+            heading("Replace " + d["name"])
+
+            async def choose(k):
+                window.close()
+                await change(
+                    display_revision=rev,
+                    operation="replace",
+                    dish_id=d["id"],
+                    replace_id=k,
+                    quantity=d["quantity"],
+                )
+
+            choices = [i for i in data["items"] if i["id"] not in {a["id"] for a in snapshot["items"]}]
+            if not choices:
+                note("No other eligible dishes here.")
+            for item in choices:
+                button(f"{item['name']} · ₹{item['price']}", lambda k=item["id"]: choose(k), flat=True)
+            button("Close", window.close)
+        window.open()
+
+    def dish(d, edit=False, adding=True, rules=None, portions=1, revision=None, position=None):
         with ui.column().classes("dish"):
+            picture(d, "thumb" if edit or not adding else "photo")
+            if position:
+                ui.label(str(position)).classes("rank")
+            if edit:
+                note(f"Line total ₹{d['line_total']}")
+                button("Replace", lambda: replace(d, revision), flat=True)
             with ui.row().classes("w-full justify-between items-center"):
                 ui.label(d["name"]).classes("font-bold text-base")
                 ui.label("₹" + str(d["price"])).classes("font-bold")
@@ -328,27 +499,15 @@ async def home():
                         True,
                     )
             elif adding:
-                with ui.row():
-                    button("Add", lambda: change(dish_id=k, quantity=portions, **(rules or {})), "add")
-                    button("Menu", lambda: menu(d, rules), "restaurant_menu", True)
+                box = ui.row().classes("items-center gap-1")
+                controls.append((box, d, rules, portions))
+                controls_for(box, d, rules, portions)
             else:
                 note(f"Quantity {d.get('quantity', 1)}")
 
     async def menu(d, rules=None):
-        data = await browse(dict(restaurant_id=d["restaurant_id"], **(rules or {})), True)
-        if data:
-            with ui.dialog() as dialog, ui.card().classes("w-[520px] max-w-full"):
-                heading(d["restaurant"])
-                note(d["cuisine"] + " · " + d["open_hours"])
-                for row in data["items"]:
-                    dish(row, rules=rules)
-
-            async def closed():
-                if current["page"] == "Chat":
-                    await page("Chat")
-
-            dialog.on("hide", closed)
-            dialog.open()
+        remember(d)
+        await page("Menu", d, rules)
 
     async def review():
         data = await api("preview_order", {})
@@ -398,6 +557,7 @@ async def home():
             note(f"Budget ₹{cap}")
         note(f"Subtotal ₹{data['subtotal']} · {data['eta']} min")
         heading(f"Total ₹{data['total']}")
+        note(f"{data['address']}, {data['city']} · Charges ₹{data['total'] - data['subtotal']}")
         button("Review order", review, "receipt_long").classes("w-full")
         button(
             "Clear cart", lambda: change(display_revision=data["revision"], operation="clear"), flat=True
@@ -415,6 +575,16 @@ async def home():
             return None
         changed = not data or shown_revision != data["revision"]
         if changed:
+            snapshot.clear()
+            snapshot.update(data or {})
+            badge.text = (
+                f"Cart {sum(i['quantity'] for i in snapshot.get('items', []))} · ₹{snapshot.get('total', 0)}"
+                if data
+                else "Cart unavailable"
+            )
+            controls[:] = [t for t in controls if not t[0].is_deleted]
+            for t in controls:
+                controls_for(*t)
             side.clear()
             with side:
                 if data:
@@ -471,9 +641,10 @@ async def home():
             note("Matching options")
             for row in a["data"]["candidates"]:
                 note(f"{row['name']} · {row['restaurant']} · ₹{row['price']} · ★ {row['rating']}")
-        for d in a["data"].get("items", []):
+        for pos, d in enumerate(a["data"].get("items", []), 1):
             dish(
                 d,
+                position=pos,
                 adding=a["kind"] in ("suggest", "alternatives") or bool(a["data"].get("alternative")),
                 portions=a["data"].get("quantity", 1),
                 rules={
@@ -494,7 +665,7 @@ async def home():
             note(a["data"]["order_id"] + " · " + a["data"]["status"])
 
     async def conversation():
-        nonlocal version
+        nonlocal version, sender
         state = await api("conversation?thread=" + quote(thread, safe=""))
         if not state:
             return
@@ -554,6 +725,7 @@ async def home():
                 busy.visible = False
                 progress.text = ""
 
+        sender = send
         progress = note("")
         busy = ui.spinner()
         busy.visible = False
@@ -576,58 +748,207 @@ async def home():
             for row in rows:
                 answer(row["question"], row["answer"], send)
 
-    async def explore():
-        heading("Explore " + p["city"])
-        q = ui.input("Restaurant, cuisine or dish").props("outlined dense").classes("w-full")
-        with ui.row():
-            budget = ui.number("Max ₹", min=1).classes("w-24")
+    async def storefront():
+        from .recommendations import recommend
+
+        loader = ui.skeleton().classes("w-full h-60")
+        data = await api("market")
+        loader.delete()
+        if not data:
+            return
+        rows = [d for d in data["items"] if d["is_open"]]
+        history = await api("track_order", {})
+        previous = [o for o in (history or {}).get("orders", []) if o["status"] != "CANCELLED"]
+        seen = gui.storage.user.get("seen:" + p["city"], [])
+        fav = [i["id"] for o in previous for i in o["items"]]
+        picks = recommend(rows, "general", seen, fav, []) if rows else []
+        with ui.element("section").classes("hero"):
+            with ui.column():
+                ui.label("DELIVERING IN " + p["city"].upper()).classes("eyebrow")
+                ui.label("What are you craving?").classes("big")
+                wish = (
+                    ui.input(placeholder="Tell Genie what you feel like eating…")
+                    .props("outlined")
+                    .classes("w-full")
+                )
+                wish.on("keydown.enter", lambda: ask(wish.value))
+                with ui.row():
+                    button("Ask Genie", lambda: ask(wish.value), "auto_awesome")
+                    button("Explore food", lambda: page("Explore"), "east", True)
+                with ui.row().classes("gap-1"):
+                    for hint in ["Quick lunch", "Best rated", "Dinner under ₹300"]:
+                        button(hint, lambda h=hint: ask(h), flat=True).classes("chip")
+            if picks:
+                picture(picks[0], "heroart")
+        if not rows:
+            note("No eligible dishes here. Check your location or preferences.")
+            return
+        heading("Explore cuisines")
+
+        async def category(c):
+            nav.value = c
+            await page("Explore", category_name=c)
+
+        with ui.row().classes("strip"):
+            for cuisine in sorted({d["cuisine"] for d in rows}):
+                with ui.button(on_click=lambda c=cuisine: category(c)).props("flat").classes("tile"):
+                    picture(next(d for d in rows if d["cuisine"] == cuisine), "roundart")
+                    ui.label(cuisine)
+        note("Representative illustrations · Menus follow your saved preferences")
+
+        def shelf(title, items):
+            if not items:
+                return
+            heading(title)
+            with ui.row().classes("strip"):
+                for item in items[:6]:
+                    dish(item)
+
+        def restaurants(title, key):
+            heading(title)
+            with ui.row().classes("strip"):
+                grouped: dict = {}
+                for row in sorted(data["items"], key=lambda i: (not i["is_open"], key(i))):
+                    grouped.setdefault(row["restaurant_id"], []).append(row)
+                for group in list(grouped.values())[:8]:
+                    item = min(group, key=lambda i: i["price"])
+                    with ui.card().classes("venue"):
+                        picture(item)
+                        ui.label(item["restaurant"]).classes("font-bold text-lg")
+                        note(
+                            f"★ {item['restaurant_rating']} · {item['cuisine']} · {'Open' if item['is_open'] else 'Closed'}"
+                        )
+                        note(
+                            f"From ₹{item['price']} · {min(i['eta'] for i in group)}+ min · {item['distance_km']} km from {item['eta_origin']}"
+                        )
+                        if any(i["veg_type"] == "veg" for i in group):
+                            note("● Vegetarian options")
+                        button("View menu", lambda i=item: menu(i), "restaurant_menu")
+
+        shelf("Recommended for you", picks)
+        restaurants("Top-rated restaurants", lambda i: -i["restaurant_rating"])
+        shelf("Highest-rated dishes", sorted(rows, key=lambda i: -i["rating"]))
+        shelf("Recently viewed menus", [i for k in seen for i in rows if i["id"] == k])
+        if previous:
+            heading("Order again")
+            for o in previous[:3]:
+                button(
+                    ", ".join(i["name"] for i in o["items"]),
+                    lambda order=o: reorder(order),
+                    "replay",
+                    True,
+                )
+        restaurants("Nearby restaurants", lambda i: i["distance_km"])
+        shelf("Budget friendly", sorted(rows, key=lambda i: i["price"]))
+        shelf("Fast delivery", sorted(rows, key=lambda i: i["eta"]))
+        shelf("Vegetarian picks", [i for i in picks if i["veg_type"] == "veg"])
+
+    async def explore(venue=None, rules=None, category_name=""):
+        if venue:
+            with ui.row().classes("items-center w-full"):
+                picture(venue, "thumb")
+                with ui.column().classes("gap-1"):
+                    heading(venue["restaurant"])
+                    note(
+                        f"{venue['cuisine']} · {venue['city']} · ★ {venue['restaurant_rating']} · {venue['open_hours']} · {'Open' if venue['is_open'] else 'Closed'}"
+                    )
+                    note("Delivery varies with preparation time · See each dish")
+            button("All restaurants", lambda: page("Home"), "west", True)
+        else:
+            heading("Explore " + p["city"])
+        q = (
+            ui.input("Restaurant, cuisine or dish", value="" if venue else nav.value)
+            .props("outlined dense")
+            .classes("w-full")
+        )
+        with ui.row().classes("items-center"):
+            budget = ui.number("Max ₹ / dish", min=1).classes("w-24")
             eta = ui.number("Max minutes", min=1).classes("w-28")
-            sort = ui.select(["rating", "eta", "price"], value="rating", label="Sort by").classes("w-28")
+            sort = ui.select(
+                ["rating", "eta", "price", "value", "spice"], value="rating", label="Sort by"
+            ).classes("w-28")
+            stars = ui.select([0, 3, 4, 4.5, 4.8], value=0, label="Min stars").classes("w-24")
+            spice = ui.select(list(range(6)), value=5, label="Max spice").classes("w-24")
+            avoid = (
+                ui.select(sorted(known), multiple=True, value=[], label="Avoid allergens")
+                .classes("w-40")
+                .props("use-chips")
+            )
+            veg = ui.checkbox("Vegetarian")
 
         async def find(offset=0):
-            data = await browse(
+            from .commerce import combine
+
+            limits = combine(
+                rules or {},
                 dict(
-                    query=q.value,
-                    max_price=budget.value,
-                    max_minutes=eta.value,
-                    sort=sort.value,
-                    offset=offset,
+                    diet="veg" if veg.value else "nonveg",
+                    allergens=avoid.value,
+                    max_minutes=eta.value or None,
                 ),
             )
+            args = dict(
+                **limits,
+                query=q.value,
+                max_price=budget.value or None,
+                sort=sort.value,
+                max_spice=spice.value,
+                min_dish_rating=stars.value,
+                offset=offset,
+                limit=25 if venue else 10,
+            )
+            if category_name and category_name == q.value:
+                args["scope"] = "cuisine"
+            if venue:
+                args.update(restaurant_id=venue["restaurant_id"], open_only=venue["is_open"])
+            data = await browse(args, bool(venue))
             if not data:
                 return
             results.clear()
             with results:
-                note(str(data["count"]) + " matches")
-                for d in data["items"]:
-                    dish(
-                        d,
-                        rules={
-                            k: v
-                            for k, v in {"budget": budget.value, "max_minutes": eta.value}.items()
-                            if v
-                        },
-                    )
+                note(
+                    str(data["count"]) + " matches · Representative illustrations"
+                    if data["count"]
+                    else "No matches. Try changing your filters."
+                )
+                with ui.element("div").classes("cards"):
+                    for pos, d in enumerate(data["items"], 1):
+                        dish(d, rules=limits, position=pos, adding=d["is_open"])
                 with ui.row():
                     if offset:
                         button("Previous", lambda: find(offset - 10))
-                    if offset + 10 < data["count"]:
+                    if offset + 10 < data["count"] and not venue:
                         button("Next", lambda: find(offset + 10))
 
-        button("Search", lambda: find(), "search")
+        q.on("keydown.enter", lambda: find())
+        button("Apply filters", lambda: find(), "tune")
         results = ui.column().classes("w-full")
         await find()
 
-    current = {"page": "Chat"}
+    current = {"page": "Home"}
 
-    async def page(name):
+    async def page(name, venue=None, rules=None, category_name=""):
         current["page"] = name
+        popup.clear()
+        popup.visible = False
+        fab.visible = name != "Chat"
+        shell.classes(
+            add="chatlayout" if name == "Chat" else "", remove="" if name == "Chat" else "chatlayout"
+        )
+        rail.visible = side.visible = name == "Chat"
         middle.clear()
+        controls[:] = [t for t in controls if not t[0].is_deleted]
         with middle:
-            if name == "Chat":
+            if name == "Home":
+                await storefront()
+            elif name == "Chat":
                 await conversation()
-            elif name == "Explore":
-                await explore()
+            elif name in ("Explore", "Menu"):
+                await explore(venue, rules, category_name)
+            elif name == "AI integrations":
+                from .integration_view import settings
+
+                await settings(api, button, heading, note, lambda: page(name))
             elif name == "Results":
                 dashboard()
             elif name == "Group":
@@ -649,10 +970,27 @@ async def home():
                 if not seen:
                     note("No conversations yet.")
 
-    with ui.element("div").classes("shell"):
-        with ui.column().classes("rail"):
+    async def toggle():
+        if popup.visible:
+            popup.visible = False
+            return
+        popup.clear()
+        popup.visible = True
+        with popup:
+            with ui.row().classes("items-center gap-1"):
+                button("Full chat", lambda: page("Chat"), "open_in_full", True)
+                button("Cart", lambda: page("Cart"), "shopping_bag", True)
+                button("", toggle, "close", True).props('aria-label="Minimize"')
+            await conversation()
+
+    fab = button("Genie", toggle, "auto_awesome").classes("fab")
+    popup = ui.card().classes("popup")
+    popup.visible = False
+    with ui.element("div").classes("shell") as shell:
+        with ui.column().classes("rail") as rail:
             button("New chat", lambda: switch(secrets.token_hex(8)), "add")
             for name, icon in [
+                ("Home", "home"),
                 ("Chat", "auto_awesome"),
                 ("Explore", "travel_explore"),
                 ("Orders", "receipt_long"),
@@ -688,7 +1026,13 @@ async def home():
                     await page("Orders")
 
     await refresh()
-    await page("Group" if gui.storage.user.get("join") else "Chat")
+    await page(
+        "Group"
+        if gui.storage.user.get("join")
+        else "Chat"
+        if ui.context.client.request.url.path == "/chat"
+        else "Home"
+    )
     ui.timer(8, tick)
 
 

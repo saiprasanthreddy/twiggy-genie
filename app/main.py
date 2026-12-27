@@ -18,7 +18,7 @@ from pydantic import Field
 from sqlalchemy import select, true
 from sqlalchemy.exc import IntegrityError
 
-from . import context
+from . import access, context
 from .agent import respond
 from .commerce import Change, Menu, Profile, Result, Search, Strict, execute, tools
 from .db import engine, messages, secret, seed, users, verify_catalog
@@ -72,10 +72,35 @@ async def authenticate(request: Request):
 @app.middleware("http")
 async def guard(request, call_next):
     path = request.url.path
-    if path.startswith(("/api/", "/mcp")):
+    if path.startswith("/plates/"):
+        response = await call_next(request)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=604800"
+        return response
+    if path in ("/token", "/register", "/authorize", "/mcp", "/mcp/"):
+        if int(request.headers.get("content-length") or 0) > 131072:
+            return JSONResponse({"error": "request_too_large"}, 413)
+        if path == "/token" and request.method == "POST":
+            from urllib.parse import parse_qs
+
+            fields = parse_qs((await request.body()).decode("utf8", "replace"), keep_blank_values=True)
+            if fields.get("resource") != [access.resource]:
+                return JSONResponse({"error": "invalid_target"}, 400)
+    if path.startswith(("/api/", "/mcp")) or path in ("/token", "/register", "/authorize"):
         key = (
             request.client.host if request.client else "local",
-            path if path in ("/api/login", "/api/signup", "/api/eval/token") else "other",
+            path
+            if path
+            in (
+                "/api/login",
+                "/api/signup",
+                "/api/eval/token",
+                "/token",
+                "/register",
+                "/authorize",
+                "/api/connections",
+            )
+            else "other",
         )
         q = rates[key]
         now = time.monotonic()
@@ -86,19 +111,35 @@ async def guard(request, call_next):
         q.append(now)
     if path.rstrip("/") == "/mcp":
         try:
-            uid = await authenticate(request)
+            raw = request.headers.get("authorization", "").split()
+            allowed = None
+            if len(raw) == 2 and raw[0].lower() == "bearer" and raw[1].startswith("tg_"):
+                grant = await access.delegated(raw[1])
+                if not grant:
+                    raise HTTPException(401)
+                uid = grant.owner
+                allowed = frozenset(grant.scopes)
+            else:
+                uid = await authenticate(request)
         except HTTPException:
             return JSONResponse(
-                {"detail": "Bearer required"}, 401, headers={"WWW-Authenticate": "Bearer"}
+                {"detail": "Bearer required"},
+                401,
+                headers={
+                    "WWW-Authenticate": f'Bearer resource_metadata="{access.origin}/.well-known/oauth-protected-resource/mcp"'
+                },
             )
+        granted = access.active.set(allowed)
         token = identity.set(uid)
         try:
             return await call_next(request)
         finally:
             identity.reset(token)
+            access.active.reset(granted)
     return await call_next(request)
 
 
+access.install_access(app, authenticate)
 app.router.routes.extend(transport.routes)
 
 
@@ -238,6 +279,24 @@ async def current_conversation(thread: str, uid=Depends(authenticate)):
         return dict(version=h.version if h else "", rows=await conversations(thread, uid))
 
 
+@app.get("/api/market")
+async def market(uid=Depends(authenticate)):
+    from .commerce import catalog, combine, distance_km, eligible_row
+    from .db import center
+
+    p = await profile(uid)
+    point = center(p["city"]) if p["lat"] is None else (p["lat"], p["lng"])
+    search = Search.model_validate({"open_only": False})
+    async with engine.connect() as c:
+        return {
+            "items": [
+                dict(d, distance_km=round(distance_km(point[0], point[1], d["lat"], d["lng"]), 2))
+                async for d in catalog(c, p)
+                if eligible_row(d, combine(p), search)
+            ]
+        }
+
+
 class Browse(Strict):
     thread: str = Field(min_length=1, max_length=80)
     context_version: str = Field(max_length=32)
@@ -252,6 +311,9 @@ async def browse(a: Browse, uid=Depends(authenticate)):
             h = await context.head(c, uid, a.thread)
         if (h.version if h else "") != a.context_version:
             raise HTTPException(409, "Conversation changed. Refresh first.")
+        _, latest, _ = await context.load(uid, a.thread, await profile(uid))
+        avoid = latest.get("thread_allergens", [])
+        a.search.allergens = sorted(set(a.search.allergens + avoid))
         name = "get_menu" if a.menu else "search_restaurants"
         if a.menu and not re.fullmatch(r"R[0-9]{3}", a.search.restaurant_id or ""):
             raise HTTPException(422, "Choose a restaurant.")
@@ -264,6 +326,7 @@ async def browse(a: Browse, uid=Depends(authenticate)):
         answer = dict(
             kind="suggest",
             text=result.message,
+            thread_allergens=avoid,
             data=result.data,
             filters=filters,
             trace=[dict(tool=name, ok=True)],
@@ -295,4 +358,5 @@ async def chat(request: Request, a: Chat, uid=Depends(authenticate)):
 
 install(app, authenticate)
 app.mount("/voice", StaticFiles(directory=Path(__file__).with_name("voice_assets")), name="voice")
+app.mount("/plates", StaticFiles(directory=Path(__file__).with_name("plates")), name="plates")
 mount(app)

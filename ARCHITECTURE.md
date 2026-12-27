@@ -60,3 +60,9 @@ The catalogue is relational. Profile, active lines, constraints, timeline and im
 Provider timeouts fall back to parsing. No automatic replay of mutations. On an interrupted order response, read history first. Reorder is a sequence of validated edits and can leave a partial cart for review. External MCP clients must honestly collect consent. A server can validate a preview and explicit flag but cannot observe a third-party UI. Use one worker until shared UI session storage, shared throttling and socket affinity are configured. Split history reads into paginated queries before scaling.
 ## Group transactions
 The group_carts row belongs to one user. app/groups.py locks the group then all member rows in sorted ID order. A member shares an immutable personal snapshot. Changes increment the group revision. Host checkout uses a negative revision namespace, pending preview ID and ordinary snapshot validation. A successful checkout closes the group atomically. See FEATURES.md and tests/test_group.py.
+
+## Marketplace and remote access
+
+The NiceGUI Python frontend uses /api/market for profile-filtered, source-checked inventory and /api/browse for explicit ordered selections. Art paths in app/images.csv are independent of the database. Cards share commerce revisions and re-render after writes or polling. Chat persists owner and thread snapshots with ordered IDs, filters, selected focus, explicit thread allergies and the latest preview. Confirmed commerce data renders after validation. Tool progress is live and value comparison can stream.
+
+Migration 005 adds mcp_connections. app/access.py uses the MCP SDK authorization and exchange handlers, constrained public registration, explicit NiceGUI approval and hashed, versioned credentials. The request binds user and delegated scopes through context variables before tool invocation. The deployment assumes one worker. See MCP_AUTHENTICATION.md.

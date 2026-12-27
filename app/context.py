@@ -100,7 +100,10 @@ async def record(uid, thread, text, answer):
         elif answer["kind"] == "suggest" or data.get("alternative") or data.get("candidates"):
             rows = data.get("candidates") or data.get("items", [])
             ids = [d["id"] for d in rows]
-            values.update(snapshot=version, focus=ids[0] if len(ids) == 1 else None)
+            values.update(
+                snapshot=version,
+                focus=ids[0] if len(ids) == 1 else None,
+            )
             await c.execute(
                 snapshots.insert().values(
                     owner=uid,

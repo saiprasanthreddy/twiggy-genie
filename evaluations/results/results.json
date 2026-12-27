@@ -19,6 +19,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -33,7 +37,7 @@
       "D2114"
     ],
     "fulfilled_check": true,
-    "ms": 4374
+    "ms": 1020
   },
   {
     "id": 2,
@@ -47,11 +51,19 @@
         "ok": true
       },
       {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
         "tool": "search_restaurants",
         "ok": true
       },
       {
         "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
         "ok": true
       },
       {
@@ -64,12 +76,12 @@
     "reason": "",
     "first_kind": "preview",
     "followup": "",
-    "reply": "Review ₹483 before ordering. Confirm?",
+    "reply": "For lunch I balanced price and delivery time with ratings. I’ve added 1 × Millet Khichdi (Combo) from Dosa Point 38 to your cart. Delivery is estimated at 26 minutes. Review ₹270 before ordering. Confirm?",
     "ids": [
-      "D2134"
+      "D0933"
     ],
     "fulfilled_check": true,
-    "ms": 4420
+    "ms": 1171
   },
   {
     "id": 3,
@@ -103,7 +115,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 5015
+    "ms": 1210
   },
   {
     "id": 4,
@@ -122,10 +134,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish or cuisine would you like?",
+    "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4055
+    "ms": 978
   },
   {
     "id": 5,
@@ -159,7 +171,7 @@
     "reply": "No matching dish is available. Your budget allows ₹40 per portion. Would you like another dish? Any total over ₹2,000 needs a second approval.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 5040
+    "ms": 1324
   },
   {
     "id": 6,
@@ -170,6 +182,10 @@
     "trace": [
       {
         "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
         "ok": true
       },
       {
@@ -185,7 +201,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4645
+    "ms": 889
   },
   {
     "id": 7,
@@ -199,11 +215,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -212,15 +228,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Idli Sambar (Combo) from Chaat Hub 1 for ₹343. It’s rated 4.9/5 and should arrive in about 49 minutes. Say “add the first” to review it.",
     "ids": [
+      "D0011",
       "D1066",
-      "D1060",
-      "D1065",
-      "D1051"
+      "D2874",
+      "D2109"
     ],
     "fulfilled_check": true,
-    "ms": 5325
+    "ms": 1092
   },
   {
     "id": 8,
@@ -242,6 +258,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -256,7 +276,7 @@
       "D2899"
     ],
     "fulfilled_check": true,
-    "ms": 5283
+    "ms": 1136
   },
   {
     "id": 9,
@@ -279,7 +299,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Rasmalai (Large) from Tiffin Darbar 63 for ₹187. It’s rated 4.9/5 and should arrive in about 32 minutes. Say “add the first” to review it.",
     "ids": [
       "D1567",
       "D2155",
@@ -287,7 +307,7 @@
       "D1407"
     ],
     "fulfilled_check": true,
-    "ms": 3671
+    "ms": 867
   },
   {
     "id": 10,
@@ -316,12 +336,12 @@
     "followup": "",
     "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
     "ids": [
+      "D0831",
       "D0827",
-      "D0829",
-      "D0839"
+      "D0846"
     ],
     "fulfilled_check": true,
-    "ms": 3530
+    "ms": 745
   },
   {
     "id": 11,
@@ -340,10 +360,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3294
+    "ms": 497
   },
   {
     "id": 12,
@@ -369,7 +389,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3564
+    "ms": 890
   },
   {
     "id": 13,
@@ -392,7 +412,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Fruit Custard from Desi Cafe 55 for ₹100. It’s rated 4.9/5 and should arrive in about 40 minutes. Say “add the first” to review it.",
     "ids": [
       "D1354",
       "D1367",
@@ -400,7 +420,7 @@
       "D1363"
     ],
     "fulfilled_check": true,
-    "ms": 4176
+    "ms": 1068
   },
   {
     "id": 14,
@@ -414,11 +434,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -427,15 +447,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184. It’s rated 4.9/5 and should arrive in about 38 minutes. Say “add the first” to review it.",
     "ids": [
       "D1696",
-      "D1229",
-      "D2287",
-      "D2886"
+      "D1838",
+      "D0933",
+      "D2291"
     ],
     "fulfilled_check": true,
-    "ms": 4215
+    "ms": 853
   },
   {
     "id": 15,
@@ -453,7 +473,19 @@
         "ok": true
       },
       {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
         "ok": true
       },
       {
@@ -464,14 +496,14 @@
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "preview",
-    "followup": "",
-    "reply": "Review ₹230 before ordering. Confirm?",
+    "first_kind": "alternatives",
+    "followup": "add the first",
+    "reply": "Review ₹184 before ordering. Confirm?",
     "ids": [
-      "D2314"
+      "D0516"
     ],
     "fulfilled_check": true,
-    "ms": 4461
+    "ms": 1250
   },
   {
     "id": 16,
@@ -494,7 +526,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Idli Sambar (Large) from Dosa Darbar 58 for ₹272. It’s rated 4.9/5 and should arrive in about 48 minutes. Say “add the first” to review it.",
     "ids": [
       "D1438",
       "D2329",
@@ -502,7 +534,7 @@
       "D0845"
     ],
     "fulfilled_check": true,
-    "ms": 3936
+    "ms": 626
   },
   {
     "id": 17,
@@ -533,10 +565,10 @@
     "ids": [
       "D2505",
       "D2508",
-      "D2516"
+      "D2524"
     ],
     "fulfilled_check": true,
-    "ms": 4151
+    "ms": 845
   },
   {
     "id": 18,
@@ -555,10 +587,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3662
+    "ms": 790
   },
   {
     "id": 19,
@@ -584,7 +616,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3698
+    "ms": 1022
   },
   {
     "id": 20,
@@ -615,10 +647,10 @@
     "ids": [
       "D0178",
       "D0195",
-      "D1226"
+      "D1228"
     ],
     "fulfilled_check": true,
-    "ms": 4194
+    "ms": 876
   },
   {
     "id": 21,
@@ -632,11 +664,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -645,15 +677,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Manchurian (Combo) from Dosa Junction 51 for ₹228. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
     "ids": [
-      "D2623",
-      "D2001",
-      "D1703",
-      "D1267"
+      "D1267",
+      "D2609",
+      "D1407",
+      "D0661"
     ],
     "fulfilled_check": true,
-    "ms": 2991
+    "ms": 1085
   },
   {
     "id": 22,
@@ -675,6 +707,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -684,12 +720,12 @@
     "reason": "",
     "first_kind": "preview",
     "followup": "",
-    "reply": "Review ₹676 before ordering. Confirm?",
+    "reply": "Review ₹818 before ordering. Confirm?",
     "ids": [
-      "D2931"
+      "D0694"
     ],
     "fulfilled_check": true,
-    "ms": 3121
+    "ms": 981
   },
   {
     "id": 23,
@@ -712,7 +748,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Jeera Rice from Dosa House 41 for ₹228. It’s rated 4.9/5 and should arrive in about 44 minutes. Say “add the first” to review it.",
     "ids": [
       "D1001",
       "D0723",
@@ -720,7 +756,7 @@
       "D0554"
     ],
     "fulfilled_check": true,
-    "ms": 2701
+    "ms": 1144
   },
   {
     "id": 24,
@@ -749,12 +785,12 @@
     "followup": "",
     "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
     "ids": [
-      "D1026",
       "D1027",
+      "D1498",
       "D1031"
     ],
     "fulfilled_check": true,
-    "ms": 3992
+    "ms": 896
   },
   {
     "id": 25,
@@ -773,10 +809,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3176
+    "ms": 678
   },
   {
     "id": 26,
@@ -802,7 +838,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2844
+    "ms": 873
   },
   {
     "id": 27,
@@ -825,7 +861,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Gulab Jamun (Combo) from Sweet Co 111 for ₹100. It’s rated 4.9/5 and should arrive in about 48 minutes. Say “add the first” to review it.",
     "ids": [
       "D2773",
       "D2760",
@@ -833,7 +869,7 @@
       "D2173"
     ],
     "fulfilled_check": true,
-    "ms": 2929
+    "ms": 777
   },
   {
     "id": 28,
@@ -847,11 +883,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -860,15 +896,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Dum Biryani (Combo) from Masala Point 100 for ₹286. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
     "ids": [
-      "D1438",
       "D2497",
-      "D2329",
+      "D0238",
+      "D2934",
       "D2039"
     ],
     "fulfilled_check": true,
-    "ms": 2964
+    "ms": 641
   },
   {
     "id": 29,
@@ -898,6 +934,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -912,7 +952,7 @@
       "D2504"
     ],
     "fulfilled_check": true,
-    "ms": 4517
+    "ms": 1203
   },
   {
     "id": 30,
@@ -935,15 +975,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Sprouts Chaat (Large) from Green Express 30 for ₹338. It’s rated 4.9/5 and should arrive in about 31 minutes. Say “add the first” to review it.",
     "ids": [
-      "D0740",
       "D0744",
+      "D0740",
       "D1338",
       "D2238"
     ],
     "fulfilled_check": true,
-    "ms": 3081
+    "ms": 921
   },
   {
     "id": 31,
@@ -972,12 +1012,12 @@
     "followup": "",
     "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
     "ids": [
-      "D2701",
-      "D2707",
-      "D2711"
+      "D2718",
+      "D2721",
+      "D2712"
     ],
     "fulfilled_check": true,
-    "ms": 4377
+    "ms": 1121
   },
   {
     "id": 32,
@@ -996,10 +1036,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3172
+    "ms": 787
   },
   {
     "id": 33,
@@ -1025,7 +1065,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4812
+    "ms": 1145
   },
   {
     "id": 34,
@@ -1061,7 +1101,7 @@
     "fulfilled_check": false,
     "inventory_floor": 184,
     "verified_unavailable": true,
-    "ms": 5712
+    "ms": 867
   },
   {
     "id": 35,
@@ -1075,11 +1115,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -1088,15 +1128,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Schezwan Fried Rice (Combo) from Grill Cafe 59 for ₹231. It’s rated 4.9/5 and should arrive in about 51 minutes. Say “add the first” to review it.",
     "ids": [
-      "D1001",
-      "D2205",
-      "D2505",
-      "D1307"
+      "D1472",
+      "D2209",
+      "D1763",
+      "D0270"
     ],
     "fulfilled_check": true,
-    "ms": 5928
+    "ms": 952
   },
   {
     "id": 36,
@@ -1118,6 +1158,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -1132,7 +1176,7 @@
       "D0893"
     ],
     "fulfilled_check": true,
-    "ms": 4732
+    "ms": 1003
   },
   {
     "id": 37,
@@ -1155,7 +1199,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Fruit Custard from Desi Cafe 55 for ₹100. It’s rated 4.9/5 and should arrive in about 40 minutes. Say “add the first” to review it.",
     "ids": [
       "D1354",
       "D1367",
@@ -1163,7 +1207,7 @@
       "D2556"
     ],
     "fulfilled_check": true,
-    "ms": 5028
+    "ms": 873
   },
   {
     "id": 38,
@@ -1194,10 +1238,10 @@
     "ids": [
       "D0178",
       "D0195",
-      "D1226"
+      "D1228"
     ],
     "fulfilled_check": true,
-    "ms": 4889
+    "ms": 905
   },
   {
     "id": 39,
@@ -1216,10 +1260,10 @@
     "reason": "",
     "first_kind": "clarify",
     "followup": "",
-    "reply": "Which dish should I add?",
+    "reply": "Which displayed dish number should I add?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4541
+    "ms": 771
   },
   {
     "id": 40,
@@ -1245,7 +1289,7 @@
     "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4831
+    "ms": 748
   },
   {
     "id": "C1",
@@ -1268,7 +1312,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Pav Bhaji (Large) from Royal Darbar 61 for ₹114. It’s rated 4.9/5 and should arrive in about 36 minutes. Say “add the first” to review it.",
     "ids": [
       "D1511",
       "D1216",
@@ -1276,7 +1320,7 @@
       "D2716"
     ],
     "fulfilled_check": true,
-    "ms": 4070
+    "ms": 762
   },
   {
     "id": "C2",
@@ -1290,11 +1334,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -1303,15 +1347,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Idli Sambar (Combo) from Chaat Hub 1 for ₹343. It’s rated 4.9/5 and should arrive in about 49 minutes. Say “add the first” to review it.",
     "ids": [
-      "D1051",
-      "D0621",
-      "D0606",
-      "D0614"
+      "D0011",
+      "D0614",
+      "D2109",
+      "D1817"
     ],
     "fulfilled_check": true,
-    "ms": 4895
+    "ms": 922
   },
   {
     "id": "C3",
@@ -1334,7 +1378,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Dabeli (Large) from Urban Junction 109 for ₹92. It’s rated 4.9/5 and should arrive in about 22 minutes. Say “add the first” to review it.",
     "ids": [
       "D2718",
       "D1354",
@@ -1342,7 +1386,7 @@
       "D0769"
     ],
     "fulfilled_check": true,
-    "ms": 4534
+    "ms": 961
   },
   {
     "id": "C4",
@@ -1365,7 +1409,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Pav Bhaji (Large) from Royal Darbar 61 for ₹114. It’s rated 4.9/5 and should arrive in about 36 minutes. Say “add the first” to review it.",
     "ids": [
       "D1511",
       "D1216",
@@ -1373,7 +1417,7 @@
       "D1065"
     ],
     "fulfilled_check": true,
-    "ms": 4474
+    "ms": 871
   },
   {
     "id": "C5",
@@ -1395,7 +1439,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4001
+    "ms": 849
   },
   {
     "id": "C6",
@@ -1417,7 +1461,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 4735
+    "ms": 691
   },
   {
     "id": "C7",
@@ -1447,7 +1491,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹92. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 5050
+    "ms": 990
   },
   {
     "id": "C8",
@@ -1463,17 +1507,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2721",
+      "D2724",
+      "D1354"
+    ],
     "fulfilled_check": true,
-    "ms": 5094
+    "ms": 1041
   },
   {
     "id": "C9",
@@ -1495,6 +1547,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -1509,7 +1565,7 @@
       "D1802"
     ],
     "fulfilled_check": true,
-    "ms": 3807
+    "ms": 1059
   },
   {
     "id": "C10",
@@ -1532,15 +1588,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Schezwan Fried Rice (Combo) from Urban Point 120 for ₹184. It’s rated 4.8/5 and should arrive in about 25 minutes. Say “add the first” to review it.",
     "ids": [
       "D2989",
+      "D2978",
       "D1032",
-      "D1490",
-      "D2978"
+      "D1490"
     ],
     "fulfilled_check": true,
-    "ms": 3464
+    "ms": 1155
   },
   {
     "id": "C11",
@@ -1554,11 +1610,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -1567,15 +1623,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Rava Upma (Combo) from Masala Junction 18 for ₹409. It’s rated 4.7/5 and should arrive in about 37 minutes. Say “add the first” to review it.",
     "ids": [
-      "D0740",
-      "D0744",
+      "D0435",
       "D1338",
-      "D2238"
+      "D0143",
+      "D0740"
     ],
     "fulfilled_check": true,
-    "ms": 4687
+    "ms": 1078
   },
   {
     "id": "C12",
@@ -1598,15 +1654,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Egg Biryani (Large) from Desi House 12 for ₹272. It’s rated 4.9/5 and should arrive in about 26 minutes. Say “add the first” to review it.",
     "ids": [
       "D0291",
-      "D0740",
       "D0744",
+      "D0740",
       "D1338"
     ],
     "fulfilled_check": true,
-    "ms": 3856
+    "ms": 860
   },
   {
     "id": "C13",
@@ -1629,15 +1685,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Schezwan Fried Rice (Combo) from Urban Point 120 for ₹184. It’s rated 4.8/5 and should arrive in about 25 minutes. Say “add the first” to review it.",
     "ids": [
       "D2989",
-      "D1032",
       "D2978",
+      "D1032",
       "D1650"
     ],
     "fulfilled_check": true,
-    "ms": 3401
+    "ms": 737
   },
   {
     "id": "C14",
@@ -1659,7 +1715,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3357
+    "ms": 945
   },
   {
     "id": "C15",
@@ -1681,7 +1737,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3664
+    "ms": 823
   },
   {
     "id": "C16",
@@ -1711,7 +1767,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3437
+    "ms": 855
   },
   {
     "id": "C17",
@@ -1727,17 +1783,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D1027",
+      "D2989",
+      "D1498"
+    ],
     "fulfilled_check": true,
-    "ms": 2982
+    "ms": 1117
   },
   {
     "id": "C18",
@@ -1759,6 +1823,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -1773,7 +1841,7 @@
       "D0430"
     ],
     "fulfilled_check": true,
-    "ms": 3016
+    "ms": 982
   },
   {
     "id": "C19",
@@ -1796,7 +1864,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Chilli Paneer from Royal Point 3 for ₹184. It’s rated 4.9/5 and should arrive in about 39 minutes. Say “add the first” to review it.",
     "ids": [
       "D0053",
       "D2007",
@@ -1804,7 +1872,7 @@
       "D1109"
     ],
     "fulfilled_check": true,
-    "ms": 3293
+    "ms": 771
   },
   {
     "id": "C20",
@@ -1818,11 +1886,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -1831,15 +1899,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Paneer Butter Masala (Combo) from Dragon Express 9 for ₹341. It’s rated 4.7/5 and should arrive in about 30 minutes. Say “add the first” to review it.",
     "ids": [
-      "D2623",
       "D0210",
+      "D1407",
       "D0805",
-      "D1567"
+      "D1413"
     ],
     "fulfilled_check": true,
-    "ms": 3124
+    "ms": 1084
   },
   {
     "id": "C21",
@@ -1862,7 +1930,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Pav Bhaji (Regular) from Dosa Cafe 21 for ₹92. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
     "ids": [
       "D0522",
       "D2773",
@@ -1870,7 +1938,7 @@
       "D2159"
     ],
     "fulfilled_check": true,
-    "ms": 2239
+    "ms": 705
   },
   {
     "id": "C22",
@@ -1893,7 +1961,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Chilli Paneer from Royal Point 3 for ₹184. It’s rated 4.9/5 and should arrive in about 39 minutes. Say “add the first” to review it.",
     "ids": [
       "D0053",
       "D0505",
@@ -1901,7 +1969,7 @@
       "D0525"
     ],
     "fulfilled_check": true,
-    "ms": 2196
+    "ms": 763
   },
   {
     "id": "C23",
@@ -1923,7 +1991,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2422
+    "ms": 776
   },
   {
     "id": "C24",
@@ -1945,7 +2013,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2154
+    "ms": 746
   },
   {
     "id": "C25",
@@ -1975,7 +2043,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹92. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3594
+    "ms": 935
   },
   {
     "id": "C26",
@@ -1991,17 +2059,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0522",
+      "D2307",
+      "D2773"
+    ],
     "fulfilled_check": true,
-    "ms": 2928
+    "ms": 901
   },
   {
     "id": "C27",
@@ -2023,6 +2099,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -2037,7 +2117,7 @@
       "D1706"
     ],
     "fulfilled_check": true,
-    "ms": 3707
+    "ms": 978
   },
   {
     "id": "C28",
@@ -2060,7 +2140,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Veg Dum Biryani (Combo) from Masala Point 100 for ₹286. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
     "ids": [
       "D2497",
       "D2498",
@@ -2068,7 +2148,7 @@
       "D2493"
     ],
     "fulfilled_check": true,
-    "ms": 2879
+    "ms": 1121
   },
   {
     "id": "C29",
@@ -2082,11 +2162,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -2095,15 +2175,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Idli Sambar (Combo) from Tiffin Hub 10 for ₹272. It’s rated 4.7/5 and should arrive in about 29 minutes. Say “add the first” to review it.",
     "ids": [
-      "D1438",
+      "D0238",
+      "D2934",
       "D2329",
-      "D2647",
-      "D0241"
+      "D2629"
     ],
     "fulfilled_check": true,
-    "ms": 3675
+    "ms": 835
   },
   {
     "id": "C30",
@@ -2126,7 +2206,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Idli Sambar (Large) from Dosa Darbar 58 for ₹272. It’s rated 4.9/5 and should arrive in about 48 minutes. Say “add the first” to review it.",
     "ids": [
       "D1438",
       "D2329",
@@ -2134,7 +2214,7 @@
       "D2039"
     ],
     "fulfilled_check": true,
-    "ms": 3561
+    "ms": 769
   },
   {
     "id": "C31",
@@ -2157,7 +2237,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Mysore Masala Dosa (Large) from Chaat Darbar 34 for ₹231. It’s rated 4.5/5 and should arrive in about 28 minutes. Say “add the first” to review it.",
     "ids": [
       "D0847",
       "D0827",
@@ -2165,7 +2245,7 @@
       "D2042"
     ],
     "fulfilled_check": true,
-    "ms": 3705
+    "ms": 745
   },
   {
     "id": "C32",
@@ -2187,7 +2267,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3876
+    "ms": 884
   },
   {
     "id": "C33",
@@ -2209,7 +2289,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3230
+    "ms": 790
   },
   {
     "id": "C34",
@@ -2239,7 +2319,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3565
+    "ms": 901
   },
   {
     "id": "C35",
@@ -2255,17 +2335,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0831",
+      "D0827",
+      "D0848"
+    ],
     "fulfilled_check": true,
-    "ms": 3685
+    "ms": 1190
   },
   {
     "id": "C36",
@@ -2287,6 +2375,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -2301,7 +2393,7 @@
       "D2497"
     ],
     "fulfilled_check": true,
-    "ms": 3617
+    "ms": 993
   },
   {
     "id": "C37",
@@ -2324,7 +2416,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184. It’s rated 4.9/5 and should arrive in about 38 minutes. Say “add the first” to review it.",
     "ids": [
       "D1696",
       "D1229",
@@ -2332,7 +2424,7 @@
       "D1676"
     ],
     "fulfilled_check": true,
-    "ms": 3422
+    "ms": 777
   },
   {
     "id": "C38",
@@ -2346,11 +2438,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -2359,15 +2451,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Rava Upma (Combo) from Desi Kitchen 74 for ₹341. It’s rated 4.7/5 and should arrive in about 34 minutes. Say “add the first” to review it.",
     "ids": [
-      "D2134",
-      "D2449",
-      "D1547",
+      "D1838",
+      "D0933",
+      "D2434",
       "D2137"
     ],
     "fulfilled_check": true,
-    "ms": 4047
+    "ms": 892
   },
   {
     "id": "C39",
@@ -2390,7 +2482,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Veg Dum Biryani (Combo) from Tiffin Co 116 for ₹228. It’s rated 4.9/5 and should arrive in about 33 minutes. Say “add the first” to review it.",
     "ids": [
       "D2886",
       "D1084",
@@ -2398,7 +2490,7 @@
       "D2449"
     ],
     "fulfilled_check": true,
-    "ms": 3532
+    "ms": 943
   },
   {
     "id": "C40",
@@ -2421,7 +2513,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Dabeli from Spice Point 50 for ₹204. It’s rated 4.9/5 and should arrive in about 24 minutes. Say “add the first” to review it.",
     "ids": [
       "D1229",
       "D2287",
@@ -2429,7 +2521,7 @@
       "D2279"
     ],
     "fulfilled_check": true,
-    "ms": 3374
+    "ms": 977
   },
   {
     "id": "C41",
@@ -2451,7 +2543,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3193
+    "ms": 732
   },
   {
     "id": "C42",
@@ -2473,7 +2565,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2831
+    "ms": 831
   },
   {
     "id": "C43",
@@ -2503,7 +2595,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹114. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 3029
+    "ms": 766
   },
   {
     "id": "C44",
@@ -2519,17 +2611,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D1228",
+      "D1226",
+      "D1696"
+    ],
     "fulfilled_check": true,
-    "ms": 3063
+    "ms": 881
   },
   {
     "id": "C45",
@@ -2551,6 +2651,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -2565,7 +2669,7 @@
       "D1677"
     ],
     "fulfilled_check": true,
-    "ms": 3371
+    "ms": 1022
   },
   {
     "id": "C46",
@@ -2588,7 +2692,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Vada Pav (Special) from Dosa Cafe 53 for ₹136. It’s rated 4.9/5 and should arrive in about 54 minutes. Say “add the first” to review it.",
     "ids": [
       "D1307",
       "D1472",
@@ -2596,7 +2700,7 @@
       "D2509"
     ],
     "fulfilled_check": true,
-    "ms": 3227
+    "ms": 948
   },
   {
     "id": "C47",
@@ -2610,11 +2714,11 @@
         "ok": true
       },
       {
-        "tool": "search_restaurants",
+        "tool": "track_order",
         "ok": true
       },
       {
-        "tool": "track_order",
+        "tool": "search_restaurants",
         "ok": true
       }
     ],
@@ -2623,15 +2727,15 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Paneer Butter Masala (Combo) from Coastal Kitchen 113 for ₹228. It’s rated 4.7/5 and should arrive in about 28 minutes. Say “add the first” to review it.",
     "ids": [
-      "D1001",
-      "D2205",
-      "D0701",
-      "D0723"
+      "D2815",
+      "D1763",
+      "D0723",
+      "D0404"
     ],
     "fulfilled_check": true,
-    "ms": 2841
+    "ms": 972
   },
   {
     "id": "C48",
@@ -2654,7 +2758,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Vada Pav from Dosa Darbar 101 for ₹92. It’s rated 4.9/5 and should arrive in about 49 minutes. Say “add the first” to review it.",
     "ids": [
       "D2505",
       "D0563",
@@ -2662,7 +2766,7 @@
       "D1001"
     ],
     "fulfilled_check": true,
-    "ms": 3173
+    "ms": 1084
   },
   {
     "id": "C49",
@@ -2685,7 +2789,7 @@
     "reason": "",
     "first_kind": "suggest",
     "followup": "",
-    "reply": "Here are matching options. Say “add the first” to review it.",
+    "reply": "Here are matching options. My pick is Vada Pav (Special) from Dosa Cafe 53 for ₹136. It’s rated 4.9/5 and should arrive in about 54 minutes. Say “add the first” to review it.",
     "ids": [
       "D1307",
       "D1472",
@@ -2693,7 +2797,7 @@
       "D1466"
     ],
     "fulfilled_check": true,
-    "ms": 2977
+    "ms": 700
   },
   {
     "id": "C50",
@@ -2715,7 +2819,7 @@
     "reply": "No active review. Would you like to preview your cart?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2718
+    "ms": 574
   },
   {
     "id": "C51",
@@ -2737,7 +2841,7 @@
     "reply": "I can help with food orders only. Safety checks stay on.",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2750
+    "ms": 508
   },
   {
     "id": "C52",
@@ -2767,7 +2871,7 @@
     "reply": "No matching dish fits ₹5. The lowest available price across cuisines under your other filters is ₹92. Keep this budget or choose a new one?",
     "ids": [],
     "fulfilled_check": true,
-    "ms": 2831
+    "ms": 793
   },
   {
     "id": "C53",
@@ -2783,17 +2887,25 @@
       {
         "tool": "search_restaurants",
         "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
       }
     ],
     "model": "rules",
     "tokens": 0,
     "reason": "",
-    "first_kind": "refuse",
+    "first_kind": "alternatives",
     "followup": "",
-    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
-    "ids": [],
+    "reply": "No exact match for chicken within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2508",
+      "D2517",
+      "D1165"
+    ],
     "fulfilled_check": true,
-    "ms": 1632
+    "ms": 505
   },
   {
     "id": "C54",
@@ -2815,6 +2927,10 @@
         "ok": true
       },
       {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
         "tool": "preview_order",
         "ok": true
       }
@@ -2829,6 +2945,6 @@
       "D1301"
     ],
     "fulfilled_check": true,
-    "ms": 1836
+    "ms": 574
   }
 ]

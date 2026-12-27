@@ -63,6 +63,8 @@ words = {w for d in read("dishes") for w in re.findall("[a-z]+", d["name"].lower
 def parse(s):
     t = normalize_text(s["text"])
     last = s["previous"]
+    t = re.sub(r"\bwhich (?:one )?has the highest rating\b", "which one is highest rated", t)
+
     action = "search"
     if t in ("yes", "confirm", "confirm order", "place order", "haan", "confirm high value"):
         action = "confirm"
@@ -160,6 +162,7 @@ def parse(s):
         t,
     )
     f["allergens"] = normalize([a or b for a, b in exclusions])
+    f["allergens"] = normalize(f["allergens"] + last.get("latest", {}).get("thread_allergens", []))
     if "allerg" in t and (not exclusions or re.search(r"allergic to (?!" + allergy + r"\b)", t)):
         action = "allergy"
     if re.search(
@@ -235,6 +238,11 @@ def parse(s):
             action = "invalid_limit"
     if (
         refine
+        or (
+            limit
+            and last.get("kind") == "suggest"
+            and re.fullmatch(r"show (?:me )?(?:\w+) (?:more )?(?:options|items|dishes)", t)
+        )
         or action in ("pick", "set", "replace", "remove")
         or re.search(r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t)
     ):
@@ -307,7 +315,7 @@ def parse(s):
             )
             if re.search(r"\b(?:that|this|the) restaurant\b", t) and not f.get("restaurant_id"):
                 action = "venue_followup"
-                count = 1 if not limit else count
+                count = (25 if "menu" in t else 1) if not limit else count
             elif "menu" in t and f.get("sort") and not scoped:
                 if last.get("filters", {}).get("restaurant_id") and not f.get("restaurant_id"):
                     action = "menu_search"
@@ -588,7 +596,9 @@ async def act(s):
                 "Review counts and popularity are unavailable. Rank by dish or restaurant stars instead?"
             )
         if a == "rating_question":
-            return ask("Ratings use up to five stars. What minimum star rating do you mean?")
+            return ask(
+                "Ratings use up to five stars. Do you mean the highest rating, a percentage, or a minimum star rating?"
+            )
         rules = Constraints.model_validate(
             {k: v for k, v in effective_limits(f).items() if k in Constraints.model_fields}
         ).model_dump()
@@ -674,6 +684,10 @@ async def act(s):
             if not past:
                 return ask()
             return await review(await mutate(**batch(past["items"])))
+        if a == "pick" and t == "add same cart item":
+            if len(items) != 1:
+                return ask("Which cart item should I add again?")
+            return await review(await mutate(dish_id=items[0]["id"], quantity=1))
         if a == "clear":
             return reply("cart", "Cart cleared", await mutate(operation="clear"))
         if a == "preview":
@@ -774,6 +788,9 @@ async def act(s):
                 return reply("comparison", summary, dict(items=selected))
             mode = f.get("sort", "rating")
             bounds = combine(s["profile"], effective_limits(f), cart.get("filters", {}))
+            if prev.get("latest", {}).get("data", {}).get("alternative"):
+                f.pop("query", None)
+                f.pop("cuisine", None)
             criteria = Search.model_validate(f)
             eligible = [
                 d
@@ -800,6 +817,8 @@ async def act(s):
             and not re.search(ordinal + "|" + label, t)
         ):
             focus = prev.get("data", {}).get("focus")
+            if not focus and re.search(r"recommend|your pick|you suggested", t):
+                focus = prev.get("latest", {}).get("data", {}).get("pick_id")
             if focus:
                 choices = [d for d in choices if d["id"] == focus]
             elif "recommend" in t:
@@ -847,6 +866,12 @@ async def act(s):
                     return ask("Which item should I replace?")
                 old = matches[0]
                 f["restaurant_id"] = old["restaurant_id"]
+                if re.search(r"\b(cheaper|less expensive|lower price)\b", t):
+                    if old["price"] <= 1:
+                        return ask("There is no cheaper option. Keep this item?")
+                    f["max_price"] = min(f.get("max_price") or old["price"], old["price"] - 1)
+                    f["sort"] = "price"
+                    f["query"] = ""
                 if "less spicy" in t:
                     f["max_spice"] = old["spice_level"] - 1
             # A model may return an adjective as a name, or supply only a default diet.
@@ -914,6 +939,7 @@ async def act(s):
                 if (
                     a in ("add", "search")
                     and not items
+                    and not re.search(r"\b(same|instead|less spicy)\b", t)
                     and not re.search(r"\bfrom\b", t)
                     and not set(f.get("query", "").split()).intersection(results["filters"]["allergens"])
                 ):
@@ -1004,8 +1030,13 @@ async def act(s):
                 detail = f"My pick is {top['name']} from {top['restaurant']} for ₹{top['price']}. It’s rated {top['rating']}/5 and should arrive in about {top['eta']} minutes."
                 return reply(
                     "suggest",
-                    f"{reason}. {detail}{portions} Say “add the first” to review it.",
-                    dict(items=visible, quantity=n),
+                    (
+                        f"Only {len(visible)} options match your request. "
+                        if len(visible) < count and count > 1
+                        else ""
+                    )
+                    + f"{reason}. {detail}{portions} Say “add the first” to review it.",
+                    dict(items=visible, quantity=n, pick_id=top["id"]),
                 )
             choice = eligible[0]
         change = (
@@ -1095,6 +1126,10 @@ async def turn(uid, token, profile, text, thread, emit, operation_id, previous):
             )
         )
     answer = dict(state["answer"], trace=trace)
+    retained = previous.get("latest", {}).get("thread_allergens", [])
+    if re.search(r"\b(?:allerg(?:ic|y|ies)|cannot have|can.t have)\b", text.lower()):
+        retained = normalize(retained + state.get("filters", {}).get("allergens", []))
+    answer["thread_allergens"] = retained
     result = await context.record(uid, thread, text, answer)
     route = (
         "clarify"

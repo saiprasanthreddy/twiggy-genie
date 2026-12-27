@@ -40,6 +40,8 @@ def interpret(t, f):
     venue = re.search(r"\b(places?|restaurants?|venues?)\b", t)
     if re.search(r"review count|number of reviews|most reviews|popular", t):
         return "unsupported"
+    t = re.sub(r"(?<=\d)-(?=rated|star)", " ", t)
+    t = re.sub(r"highest[- ]rating|highest-rated|top-rated", "highest rated", t)
     threshold = re.search(
         r"(?:(?:rated|rating of|at least|exactly|above|over)\s+(\d+(?:\.\d+)?)\b(?!\s*(?:min|rupees))|(\d+(?:\.\d+)?)\s*(?:stars?|/5|rated)\b)",
         t,
