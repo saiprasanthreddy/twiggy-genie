@@ -1,5 +1,6 @@
 """Server-driven NiceGUI views. No application JavaScript."""
 
+import asyncio
 import csv
 import math
 import os
@@ -629,7 +630,7 @@ async def home():
                 if o["status"] in ("PLACED", "ACCEPTED"):
                     button("Cancel order", lambda oid=o["order_id"]: cancel(oid), flat=True)
 
-    def answer(q, a, send):
+    async def answer(q, a, send, live_turn=False):
         ui.label(q).classes("question")
         if not facts.checked(a):
             facts.event("display", "render", False, 0)
@@ -642,6 +643,11 @@ async def home():
             for row in a["data"]["candidates"]:
                 note(f"{row['name']} · {row['restaurant']} · ₹{row['price']} · ★ {row['rating']}")
         for pos, d in enumerate(a["data"].get("items", []), 1):
+            if live_turn:
+                # Yield between verified cards so the UI can flush updates in display order.
+                await asyncio.sleep(0)
+                if ui.context.slot.parent.is_deleted:
+                    return
             dish(
                 d,
                 position=pos,
@@ -709,7 +715,7 @@ async def home():
                 if result:
                     version = result.get("context_version", version)
                     with feed:
-                        answer(text, result, send)
+                        await answer(text, result, send, True)
                     await refresh()
                     entry.run_method("focus")
             except Exception as exc:
@@ -746,7 +752,7 @@ async def home():
 
         with feed:
             for row in rows:
-                answer(row["question"], row["answer"], send)
+                await answer(row["question"], row["answer"], send)
 
     async def storefront():
         from .recommendations import recommend
@@ -876,7 +882,24 @@ async def home():
             )
             veg = ui.checkbox("Vegetarian")
 
+        async def family_filter(name):
+            q.value = name
+            await find()
+
         async def find(offset=0):
+            if not apply.enabled:
+                return
+            apply.disable()
+            results.clear()
+            with results:
+                ui.skeleton().classes("w-full h-48")
+            try:
+                await load_results(offset)
+            finally:
+                if not apply.is_deleted:
+                    apply.enable()
+
+        async def load_results(offset):
             from .commerce import combine
 
             limits = combine(
@@ -902,9 +925,21 @@ async def home():
             if venue:
                 args.update(restaurant_id=venue["restaurant_id"], open_only=venue["is_open"])
             data = await browse(args, bool(venue))
-            if not data:
+            if results.is_deleted:
                 return
             results.clear()
+            if not data:
+                with results:
+                    note("Could not load results. Check filters and try again.")
+                return
+            if venue and not families.default_slot.children:
+                names = sorted({row["name"].partition(" (")[0] for row in data["items"]})
+                with families:
+                    button("All dishes", lambda: family_filter(""), flat=True).classes("chip")
+                    for family_name in names:
+                        button(family_name, lambda n=family_name: family_filter(n), flat=True).classes(
+                            "chip"
+                        )
             with results:
                 note(
                     str(data["count"]) + " matches · Representative illustrations"
@@ -921,7 +956,9 @@ async def home():
                         button("Next", lambda: find(offset + 10))
 
         q.on("keydown.enter", lambda: find())
-        button("Apply filters", lambda: find(), "tune")
+        apply = button("Apply filters", lambda: find(), "tune")
+        families = ui.row().classes("strip")
+        families.visible = bool(venue)
         results = ui.column().classes("w-full")
         await find()
 
@@ -979,8 +1016,18 @@ async def home():
         with popup:
             with ui.row().classes("items-center gap-1"):
                 button("Full chat", lambda: page("Chat"), "open_in_full", True)
-                button("Cart", lambda: page("Cart"), "shopping_bag", True)
+                button("Cart", lambda: page("Cart"), "shopping_bag", True).bind_text_from(badge, "text")
                 button("", toggle, "close", True).props('aria-label="Minimize"')
+            with ui.expansion("Cart preview").classes("w-full"):
+                ui.label().bind_text_from(
+                    badge,
+                    "text",
+                    backward=lambda _: (
+                        ", ".join(f"{i['quantity']} × {i['name']}" for i in snapshot.get("items", []))
+                        or "Your cart is empty"
+                    ),
+                )
+                button("Review order", review, "receipt_long", True)
             await conversation()
 
     fab = button("Genie", toggle, "auto_awesome").classes("fab")

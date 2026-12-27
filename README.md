@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-[Marketplace](https://twiggy-genie-imdd.onrender.com/genie) · [Full chat](https://twiggy-genie-imdd.onrender.com/chat) · [Connect MCP](MCP_CONNECTION_GUIDE.md) · [AI results](AI_ACCURACY_REPORT.md) · [QA evidence](QA_TEST_REPORT.md) · [Artwork](IMAGE_COVERAGE.md)
+[Release audit](DEPLOYMENT_READINESS.md) · [Live traces](evaluations/live/marketplace.json) · [Marketplace](https://twiggy-genie-imdd.onrender.com/genie) · [Full chat](https://twiggy-genie-imdd.onrender.com/chat) · [Connect MCP](MCP_CONNECTION_GUIDE.md) · [AI results](AI_ACCURACY_REPORT.md) · [QA evidence](QA_TEST_REPORT.md) · [Artwork](IMAGE_COVERAGE.md)
 
 ![Marketplace](docs/market.png)
 

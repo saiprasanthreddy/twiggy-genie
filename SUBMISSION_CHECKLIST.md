@@ -28,6 +28,6 @@ The project includes the official catalogue, automated evaluations, browser test
 
 - [x] Local authentication, commerce, image coverage, UI, regression and SDK checks
 - [x] Record strict AI misses and official infeasible request
-- [ ] Verify deployed health, migration 005, scoped MCP and live model traces before submission
+- [x] Verify deployed health, migration 005, scoped MCP and live model traces before submission
 - [ ] Human review of demo, physical microphone and optional third-party linking
 - [ ] Submit the repository and live URLs using the competition portal

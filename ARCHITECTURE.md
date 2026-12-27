@@ -63,6 +63,6 @@ The group_carts row belongs to one user. app/groups.py locks the group then all 
 
 ## Marketplace and remote access
 
-The NiceGUI Python frontend uses /api/market for profile-filtered, source-checked inventory and /api/browse for explicit ordered selections. Art paths in app/images.csv are independent of the database. Cards share commerce revisions and re-render after writes or polling. Chat persists owner and thread snapshots with ordered IDs, filters, selected focus, explicit thread allergies and the latest preview. Confirmed commerce data renders after validation. Tool progress is live and value comparison can stream.
+The NiceGUI Python frontend uses /api/market for profile-filtered, source-checked inventory and /api/browse for explicit ordered selections. Art paths in app/images.csv are independent of the database. Cards share commerce revisions and re-render after writes or polling. Chat persists owner and thread snapshots with ordered IDs, filters, selected focus, explicit thread allergies and the latest preview. Confirmed commerce data renders after validation. Tool progress is live. Verified cards render in order. Value comparison uses deterministic price and rating data.
 
 Migration 005 adds mcp_connections. app/access.py uses the MCP SDK authorization and exchange handlers, constrained public registration, explicit NiceGUI approval and hashed, versioned credentials. The request binds user and delegated scopes through context variables before tool invocation. The deployment assumes one worker. See MCP_AUTHENTICATION.md.

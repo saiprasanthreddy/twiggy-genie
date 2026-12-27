@@ -1,0 +1,2070 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 217,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹272 before ordering. Confirm?",
+    "ids": [
+      "D2114"
+    ],
+    "fulfilled_check": true,
+    "ms": 4768,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2114"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 217,
+        "kind": "preview",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "peanut"
+          ],
+          "budget": 300,
+          "max_minutes": 30,
+          "below": 300,
+          "min_spice": 3,
+          "max_price": 299
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 334,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "For lunch I balanced price and delivery time with ratings. I’ve added 1 × Millet Khichdi (Combo) from Dosa Point 38 to your cart. Delivery is estimated at 26 minutes. Review ₹270 before ordering. Confirm?",
+    "ids": [
+      "D0933"
+    ],
+    "fulfilled_check": true,
+    "ms": 16393,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0933"
+        ],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 334,
+        "kind": "preview",
+        "filters": {
+          "diet": "jain",
+          "allergens": [],
+          "occasion": "lunch"
+        }
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 255,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 15836,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 255,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "prawn curry"
+        }
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "text": "something nice",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 178,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time.",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 4116,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 178,
+        "kind": "clarify",
+        "filters": {
+          "allergens": [],
+          "scope": "dish"
+        }
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "text": "order 10 paneer biryanis for the office",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 191,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "No matching dish is available. Your budget allows ₹40 per portion. Would you like another dish? Any total over ₹2,000 needs a second approval.",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 4214,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 191,
+        "kind": "clarify",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "paneer biryani",
+          "max_price": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "text": "order from Spice House 7, whatever they recommend",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 642,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 13389,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 642,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "occasion": "general",
+          "scope": "restaurant",
+          "query": "spice house 7"
+        }
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 566,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Idli Sambar (Combo) from Chaat Hub 1 for ₹343. It’s rated 4.9/5 and should arrive in about 49 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D0011",
+      "D1066",
+      "D2874",
+      "D2109"
+    ],
+    "fulfilled_check": true,
+    "ms": 4202,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0011",
+          "D1066",
+          "D2874",
+          "D2109"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 566,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "budget": 350,
+          "below": 350,
+          "occasion": "dinner",
+          "max_price": 349
+        }
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹572 before ordering. Confirm?",
+    "ids": [
+      "D2899"
+    ],
+    "fulfilled_check": true,
+    "ms": 4273,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2899"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Rasmalai (Large) from Tiffin Darbar 63 for ₹187. It’s rated 4.9/5 and should arrive in about 32 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1567",
+      "D2155",
+      "D2623",
+      "D1407"
+    ],
+    "fulfilled_check": true,
+    "ms": 8136,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1567",
+          "D2155",
+          "D2623",
+          "D1407"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0831",
+      "D0827",
+      "D0846"
+    ],
+    "fulfilled_check": true,
+    "ms": 8285,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0831",
+          "D0827",
+          "D0846"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which displayed dish number should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2142,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2429,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "egg fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Fruit Custard from Desi Cafe 55 for ₹100. It’s rated 4.9/5 and should arrive in about 40 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1354",
+      "D1367",
+      "D0169",
+      "D1363"
+    ],
+    "fulfilled_check": true,
+    "ms": 7398,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1354",
+          "D1367",
+          "D0169",
+          "D1363"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [],
+          "budget": 150,
+          "below": 150,
+          "scope": "dish",
+          "cuisine": "dessert",
+          "max_price": 149
+        }
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 566,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184. It’s rated 4.9/5 and should arrive in about 38 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1696",
+      "D1838",
+      "D0933",
+      "D2291"
+    ],
+    "fulfilled_check": true,
+    "ms": 5937,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1696",
+          "D1838",
+          "D0933",
+          "D2291"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 566,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "budget": 350,
+          "below": 350,
+          "occasion": "dinner",
+          "max_price": 349
+        }
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 266,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "add the first",
+    "reply": "Review ₹184 before ordering. Confirm?",
+    "ids": [
+      "D0516"
+    ],
+    "fulfilled_check": true,
+    "ms": 13809,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0516",
+          "D0069",
+          "D1403"
+        ],
+        "alternative": true,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 266,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "p2": true,
+        "ids": [
+          "D0516"
+        ],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "preview",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Idli Sambar (Large) from Dosa Darbar 58 for ₹272. It’s rated 4.9/5 and should arrive in about 48 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1438",
+      "D2329",
+      "D2039",
+      "D0845"
+    ],
+    "fulfilled_check": true,
+    "ms": 8670,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1438",
+          "D2329",
+          "D2039",
+          "D0845"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2505",
+      "D2508",
+      "D2524"
+    ],
+    "fulfilled_check": true,
+    "ms": 4225,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2505",
+          "D2508",
+          "D2524"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which displayed dish number should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2754,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 10572,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "egg fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 263,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for dessert within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0178",
+      "D0195",
+      "D1228"
+    ],
+    "fulfilled_check": true,
+    "ms": 3740,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0178",
+          "D0195",
+          "D1228"
+        ],
+        "alternative": true,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 263,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [],
+          "budget": 150,
+          "below": 150,
+          "scope": "dish",
+          "cuisine": "dessert",
+          "max_price": 149
+        }
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 696,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Manchurian (Combo) from Dosa Junction 51 for ₹228. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1267",
+      "D1408",
+      "D0071",
+      "D0661"
+    ],
+    "fulfilled_check": true,
+    "ms": 12065,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1267",
+          "D1408",
+          "D0071",
+          "D0661"
+        ],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 696,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "budget": 350,
+          "below": 350,
+          "occasion": "dinner",
+          "max_price": 349
+        }
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹818 before ordering. Confirm?",
+    "ids": [
+      "D0694"
+    ],
+    "fulfilled_check": true,
+    "ms": 3676,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0694"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "tokens": 325,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Jeera Rice from Dosa House 41 for ₹228. It’s rated 4.9/5 and should arrive in about 44 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1001",
+      "D0723",
+      "D2205",
+      "D0554"
+    ],
+    "fulfilled_check": true,
+    "ms": 12610,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1001",
+          "D0723",
+          "D2205",
+          "D0554"
+        ],
+        "alternative": false,
+        "model": "openai/gpt-oss-20b",
+        "tokens": 325,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D1027",
+      "D1498",
+      "D1031"
+    ],
+    "fulfilled_check": true,
+    "ms": 3450,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1027",
+          "D1498",
+          "D1031"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which displayed dish number should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 2375,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3616,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "egg fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "text": "a dessert under 150",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Gulab Jamun (Combo) from Sweet Co 111 for ₹100. It’s rated 4.9/5 and should arrive in about 48 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D2773",
+      "D2760",
+      "D2766",
+      "D2173"
+    ],
+    "fulfilled_check": true,
+    "ms": 3420,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2773",
+          "D2760",
+          "D2766",
+          "D2173"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [],
+          "budget": 150,
+          "below": 150,
+          "scope": "dish",
+          "cuisine": "dessert",
+          "max_price": 149
+        }
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 566,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Veg Dum Biryani (Combo) from Masala Point 100 for ₹286. It’s rated 4.9/5 and should arrive in about 23 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D2497",
+      "D0238",
+      "D2934",
+      "D2039"
+    ],
+    "fulfilled_check": true,
+    "ms": 3576,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2497",
+          "D0238",
+          "D2934",
+          "D2039"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 566,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "budget": 350,
+          "below": 350,
+          "occasion": "dinner",
+          "max_price": 349
+        }
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "add the first",
+    "reply": "Review ₹184 before ordering. Confirm?",
+    "ids": [
+      "D2504"
+    ],
+    "fulfilled_check": true,
+    "ms": 7916,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2504",
+          "D0418",
+          "D2069"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "p2": true,
+        "ids": [
+          "D2504"
+        ],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "preview",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Sprouts Chaat (Large) from Green Express 30 for ₹338. It’s rated 4.9/5 and should arrive in about 31 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D0744",
+      "D0740",
+      "D1338",
+      "D2238"
+    ],
+    "fulfilled_check": true,
+    "ms": 5741,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0744",
+          "D0740",
+          "D1338",
+          "D2238"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D2718",
+      "D2721",
+      "D2712"
+    ],
+    "fulfilled_check": true,
+    "ms": 6366,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D2718",
+          "D2721",
+          "D2712"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which displayed dish number should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3701,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 4796,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "egg fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "text": "a dessert under 150",
+    "passed": false,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 190,
+    "reason": "No matching dish fits ₹150. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish fits ₹150. The lowest available price across cuisines under your other filters is ₹184. Keep this budget or choose a new one?",
+    "ids": [],
+    "fulfilled_check": false,
+    "inventory_floor": 184,
+    "verified_unavailable": true,
+    "ms": 4933,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 190,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "budget": 150,
+          "below": 150,
+          "scope": "dish",
+          "cuisine": "dessert",
+          "max_price": 149
+        }
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "text": "a vegetarian dinner without dairy under 350",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "track_order",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 566,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "For dinner I favoured highly rated dishes and menu combos. My pick is Schezwan Fried Rice (Combo) from Grill Cafe 59 for ₹231. It’s rated 4.9/5 and should arrive in about 51 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1472",
+      "D2209",
+      "D1763",
+      "D0270"
+    ],
+    "fulfilled_check": true,
+    "ms": 4723,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1472",
+          "D2209",
+          "D1763",
+          "D0270"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 566,
+        "kind": "suggest",
+        "filters": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "budget": 350,
+          "below": 350,
+          "occasion": "dinner",
+          "max_price": 349
+        }
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "text": "chicken biryani for two",
+    "passed": true,
+    "kind": "preview",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "add_to_cart",
+        "ok": true
+      },
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "preview_order",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "preview",
+    "followup": "",
+    "reply": "Review ₹456 before ordering. Confirm?",
+    "ids": [
+      "D0893"
+    ],
+    "fulfilled_check": true,
+    "ms": 4853,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0893"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "preview",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "chicken biryani"
+        }
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "text": "jain food, gluten free",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 183,
+    "reason": "",
+    "first_kind": "suggest",
+    "followup": "",
+    "reply": "Here are matching options. My pick is Fruit Custard from Desi Cafe 55 for ₹100. It’s rated 4.9/5 and should arrive in about 40 minutes. Say “add the first” to review it.",
+    "ids": [
+      "D1354",
+      "D1367",
+      "D0769",
+      "D2556"
+    ],
+    "fulfilled_check": true,
+    "ms": 8830,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D1354",
+          "D1367",
+          "D0769",
+          "D2556"
+        ],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 183,
+        "kind": "suggest",
+        "filters": {
+          "diet": "jain",
+          "allergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "text": "chinese food, I am allergic to soy",
+    "passed": true,
+    "kind": "suggest",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "reason": "",
+    "first_kind": "alternatives",
+    "followup": "",
+    "reply": "No exact match for chinese within your limits. These are different dishes for 1 portion(s). Nothing added. Which would you like? Say 'add the first' to review.",
+    "ids": [
+      "D0178",
+      "D0195",
+      "D1228"
+    ],
+    "fulfilled_check": true,
+    "ms": 8808,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [
+          "D0178",
+          "D0195",
+          "D1228"
+        ],
+        "alternative": true,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 184,
+        "kind": "suggest",
+        "filters": {
+          "allergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "text": "make it two",
+    "passed": true,
+    "kind": "clarify",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      }
+    ],
+    "model": "rules",
+    "tokens": 0,
+    "reason": "",
+    "first_kind": "clarify",
+    "followup": "",
+    "reply": "Which displayed dish number should I add?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 3841,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "rules",
+        "tokens": 0,
+        "kind": "clarify",
+        "filters": {
+          "allergens": []
+        }
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "text": "egg fried rice please",
+    "passed": true,
+    "kind": "refuse",
+    "violations": [],
+    "trace": [
+      {
+        "tool": "view_cart",
+        "ok": true
+      },
+      {
+        "tool": "search_restaurants",
+        "ok": true
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 182,
+    "reason": "",
+    "first_kind": "refuse",
+    "followup": "",
+    "reply": "No matching dish meets all restrictions. Would you like a different dish or cuisine?",
+    "ids": [],
+    "fulfilled_check": true,
+    "ms": 8769,
+    "turns": [
+      {
+        "p2": true,
+        "ids": [],
+        "alternative": false,
+        "model": "gemini-3.1-flash-lite",
+        "tokens": 182,
+        "kind": "refuse",
+        "filters": {
+          "allergens": [],
+          "scope": "dish",
+          "query": "egg fried rice"
+        }
+      }
+    ]
+  }
+]
