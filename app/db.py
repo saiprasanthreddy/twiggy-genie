@@ -104,6 +104,31 @@ users = table(
     C("cart", JSON, default=dict),
     C("revision", Integer, default=0),
 )
+
+
+def thread_keys():
+    return (
+        C("owner", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+        C("thread", String(80), primary_key=True),
+    )
+
+
+conversations = table(
+    "conversations",
+    *thread_keys(),
+    C("version", String(32), nullable=False),
+    C("snapshot", String(32)),
+    C("focus", String),
+)
+snapshots = table(
+    "result_snapshots",
+    *thread_keys(),
+    C("version", String(32), primary_key=True),
+    C("ids", JSON, nullable=False),
+    C("filters", JSON, nullable=False),
+    C("quantity", Integer, nullable=False),
+    C("expires", Integer, nullable=False),
+)
 receipts = table(
     "cart_receipts",
     C("owner", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),

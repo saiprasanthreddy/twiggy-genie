@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import secrets
 import time
 from collections import defaultdict, deque
@@ -14,11 +15,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.exc import IntegrityError
 
+from . import context
 from .agent import respond
-from .commerce import Change, Profile, Result, Strict, execute, tools
+from .commerce import Change, Menu, Profile, Result, Search, Strict, execute, tools
 from .db import engine, messages, secret, seed, users, verify_catalog
 from .groups import install
 from .server import identity, mcp, transport
@@ -180,7 +182,8 @@ async def profile(uid=Depends(authenticate)):
 
 @app.put("/api/profile")
 async def save(p: Profile, uid=Depends(authenticate)):
-    async with engine.begin() as c:
+    async with context.guard(uid), engine.begin() as c:
+        await context.invalidate(c, uid)
         await c.execute(
             users.update()
             .where(users.c.id == uid)
@@ -207,13 +210,16 @@ for name, (model, description) in tools.items():
 
 
 @app.get("/api/messages")
-async def conversations(uid=Depends(authenticate)):
+async def conversations(thread: str | None = None, uid=Depends(authenticate)):
     async with engine.connect() as c:
         rows = (
             (
                 await c.execute(
                     select(messages.c.thread, messages.c.question, messages.c.answer)
-                    .where(messages.c.owner == uid)
+                    .where(
+                        messages.c.owner == uid,
+                        messages.c.thread == thread if thread is not None else true(),
+                    )
                     .order_by(messages.c.id.desc())
                     .limit(50)
                 )
@@ -224,7 +230,52 @@ async def conversations(uid=Depends(authenticate)):
         return list(reversed(rows))
 
 
+@app.get("/api/conversation")
+async def current_conversation(thread: str, uid=Depends(authenticate)):
+    async with context.guard(uid):
+        async with engine.connect() as c:
+            h = await context.head(c, uid, thread)
+        return dict(version=h.version if h else "", rows=await conversations(thread, uid))
+
+
+class Browse(Strict):
+    thread: str = Field(min_length=1, max_length=80)
+    context_version: str = Field(max_length=32)
+    search: Search
+    menu: bool = False
+
+
+@app.post("/api/browse")
+async def browse(a: Browse, uid=Depends(authenticate)):
+    async with context.guard(uid):
+        async with engine.connect() as c:
+            h = await context.head(c, uid, a.thread)
+        if (h.version if h else "") != a.context_version:
+            raise HTTPException(409, "Conversation changed. Refresh first.")
+        name = "get_menu" if a.menu else "search_restaurants"
+        if a.menu and not re.fullmatch(r"R[0-9]{3}", a.search.restaurant_id or ""):
+            raise HTTPException(422, "Choose a restaurant.")
+        filters = a.search.model_dump(exclude_unset=True)
+        result = await execute(uid, name, Menu(**filters) if a.menu else a.search)
+        if not result.ok:
+            return result
+        filters.pop("limit", None)
+        filters.pop("offset", None)
+        answer = dict(
+            kind="suggest",
+            text=result.message,
+            data=result.data,
+            filters=filters,
+            trace=[dict(tool=name, ok=True)],
+            model="rules",
+        )
+        await context.record(uid, a.thread, "Menu" if a.menu else "Explore", answer)
+        result.data["context_version"] = answer["context_version"]
+        return result
+
+
 class Chat(Strict):
+    context_version: str | None = Field(None, max_length=32)
     text: str = Field(min_length=1, max_length=600)
     thread: str = Field("main", min_length=1, max_length=80)
 
@@ -237,6 +288,7 @@ async def chat(request: Request, a: Chat, uid=Depends(authenticate)):
         await profile(uid),
         a.text,
         a.thread,
+        context_version=a.context_version,
         operation_id=request.headers.get("Idempotency-Key"),
     )
 

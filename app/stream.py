@@ -4,7 +4,6 @@ import json
 import os
 import re
 
-import httpx
 from nicegui import ui
 
 
@@ -50,22 +49,11 @@ async def ranking(items, client):
                 break
 
 
-def compare(items):
-    output = ui.column().classes("w-full")
-
+def compare(send, version, current):
     async def show():
-        button.disable()
-        output.clear()
-        try:
-            async with httpx.AsyncClient(timeout=20) as client:
-                async for d in ranking(items, client):
-                    with output:
-                        ui.label(f"{d['name']} · ₹{d['price']} · {d['eta']} min · ★ {d['rating']}")
-            if not list(output):
-                ui.notify("No ranking available.")
-        except (httpx.HTTPError, KeyError, ValueError, TypeError):
-            ui.notify("Ranking unavailable.")
-        finally:
-            button.enable()
+        if not version or current() != version:
+            ui.notify("Choose the latest list to compare.")
+            return
+        await send("Sort these by value")
 
-    button = ui.button("Compare by value", icon="insights", on_click=show).props("flat")
+    ui.button("Compare by value", icon="insights", on_click=show).props("flat")

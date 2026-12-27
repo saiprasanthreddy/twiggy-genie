@@ -11,13 +11,14 @@ import httpx
 from langgraph.graph import END, START, StateGraph
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
-from sqlalchemy import select
 
+from . import context
 from .alternatives import options
 from .cart_checks import batch, verified
-from .commerce import Constraints, Search, combine, normalize
-from .db import engine, messages, read
-from .references import comparison, is_reference, number, resolve
+from .commerce import Constraints, Search, combine, eligible_row, normalize
+from .db import read
+from .ranking import interpret, labels, ranked
+from .references import is_reference, label, number, ordinal, resolve
 
 
 class State(TypedDict, total=False):
@@ -62,7 +63,7 @@ def parse(s):
         action = "cancel"
     elif re.search(r"\b(track|status)\b", t):
         action = "track"
-    elif "usual" in t or "reorder" in t:
+    elif re.search(r"\b(usual|reorder)\b", t) and not re.search(r"\b(show|find|rank|search)\b", t):
         action = "usual"
     elif "clear cart" in t:
         action = "clear"
@@ -72,7 +73,7 @@ def parse(s):
         action = "remove"
     elif "replace" in t:
         action = "replace"
-    elif re.search(r"make it|isko|change quantity", t):
+    elif re.search(r"make (?:it|that)|isko|change quantity", t):
         action = "set"
     elif (
         re.search(r"\b(add|take|order)\b", t)
@@ -163,7 +164,7 @@ def parse(s):
     elif f["query"]:
         f["scope"] = "dish"
     qty = re.search(
-        r"(?:order|add|make it|for|isko|remove|change quantity to)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|do)\b",
+        r"(?:order|add|make (?:it|that)|for|isko|remove|change quantity to)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|do)\b",
         t,
     )
     n = (2 if qty[1] == "do" else number(qty[1])) if qty else 1
@@ -171,10 +172,28 @@ def parse(s):
         r"\b(?:top|show(?: me)?|find)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", t
     )
     count = number(limit[1]) if limit else 4
+    if action == "add" and re.search(r"\b(recommended|your pick|you suggested)\b", t):
+        action = "pick"
     if action == "pick" and not qty:
         n = last.get("data", {}).get("quantity", 1)
-    if action in ("pick", "set", "replace", "remove") or re.search(
-        r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t
+    refine = bool(
+        last.get("kind") == "suggest"
+        and action == "search"
+        and not f.get("query")
+        and not f.get("cuisine")
+        and re.match(
+            r"^(?:(?:show |and )?only |under |below |within |faster than |no |without |i am |and no |cheaper)",
+            t,
+        )
+    )
+    if refine and "faster than" in t and f.get("max_minutes"):
+        f["max_minutes"] -= 1
+        if f["max_minutes"] < 1:
+            action = "invalid_limit"
+    if (
+        refine
+        or action in ("pick", "set", "replace", "remove")
+        or re.search(r"\b(same|instead|cheaper|less spicy|of these|which one)\b", t)
     ):
         prior = last.get("filters", {})
         merged = {**prior, **{k: v for k, v in f.items() if v}, **combine(prior, f)}
@@ -183,19 +202,53 @@ def parse(s):
         f = {k: v for k, v in merged.items() if v is not None}
         if "less spicy" in t:
             f.pop("min_spice", None)
-    if (
-        re.search(
-            r"\b(?:which one|which is|what is|what's) (?:is )?(?:the )?(?:best|cheapest|fastest)", t
-        )
-        and last.get("kind") == "suggest"
-    ):
-        action = "recommend"
-    if re.search(
-        r"\b(?:best[- ]rated|top[- ]rated|highest[- ]rated|cheapest|fastest)\b", t
-    ) and action in ("add", "search"):
-        f["sort"] = "price" if "cheapest" in t and not limit else "eta" if "fastest" in t else "rating"
-    if re.search(r"\b(?:[6-9]|\d{2,})\s*(?:rated|stars?|/5)", t):
-        action = "rating_question"
+
+    if action in ("search", "add"):
+        before = f.copy()
+        question = interpret(t, f)
+        if question:
+            action = question
+            f = before
+        elif f.get("sort") and not re.search(r"\b(add|take|order me|order the)\b|^order\b", t):
+            action = "search"
+        if (
+            action == "search"
+            and f.get("sort")
+            and b
+            and re.search(r"\b(under|below|less than)\b", b[0])
+        ):
+            f["budget"] -= 1
+            if f["budget"] < 1:
+                action = "invalid_limit"
+        if action == "search":
+            scoped = re.search(r"\b(here|this menu|this restaurant|from the menu|there)\b", t)
+            subset = re.search(
+                r"\b(these|those|of them|which one|which is|what is the|what's the|from this list)\b", t
+            )
+            if scoped:
+                action = "menu_search"
+                if not limit and f.get("sort"):
+                    count = 1
+            elif last.get("kind") == "suggest" and re.match(r"^(?:sort|rank) by\b", t):
+                action = "rerank"
+            elif last.get("kind") == "suggest" and re.search(
+                r"\b(?:cheapest|fastest|best|least spicy) one\b", t
+            ):
+                action = "recommend"
+            elif "compare" in t and is_reference(t):
+                action = "compare"
+            elif (subset and (f.get("sort") or "sort" in t or "rank" in t)) or re.search(
+                r"^(sort|rank) (them|these)", t
+            ):
+                action = "rerank" if re.search(r"\b(sort|rank|list|show)\b", t) else "recommend"
+            elif "menu" in t:
+                action = "menu"
+        if action in ("menu_search", "compare", "recommend", "rerank"):
+            prior = last.get("filters", {})
+            f = {**prior, **{k: v for k, v in f.items() if v}, **combine(prior, f)}
+            n = last.get("data", {}).get("quantity", n) if not qty else n
+            if action == "recommend" and "sort" not in f:
+                f["sort"] = "rating"
     if (
         re.search(r"\b(no|without|avoid|exclude)\s+", t)
         and not exclusions
@@ -254,7 +307,7 @@ def grounded_filters(parsed, proposed, text):
 
 
 async def plan(s):
-    if s["action"] not in ("search", "add"):
+    if s["action"] not in ("search", "add") or s.get("filters", {}).get("sort"):
         return {}
     providers = [
         (
@@ -349,6 +402,8 @@ async def act(s):
     n = s["quantity"]
     prev = s["previous"]
     t = s["text"].lower()
+    if a in ("confirm", "cancel"):
+        prev = prev.get("latest", prev)
 
     def reply(kind, text, data=None):
         return {
@@ -368,6 +423,10 @@ async def act(s):
             return ask("Choose a number from 1 to 50.")
         if a == "invalid_limit":
             return ask("Please give a positive budget or delivery limit within the supported range.")
+        if a == "unsupported":
+            return ask(
+                "Review counts and popularity are unavailable. Rank by dish or restaurant stars instead?"
+            )
         if a == "rating_question":
             return ask("Ratings use up to five stars. What minimum star rating do you mean?")
         rules = Constraints.model_validate(
@@ -479,11 +538,76 @@ async def act(s):
             if prev.get("kind") in ("suggest", "alternatives") or prev.get("data", {}).get("alternative")
             else []
         )
-        if a == "recommend":
-            selected = resolve(t if comparison(t) else "highest rated", choices)
-            if not selected:
+        if a == "search" and "cheaper" in t and choices:
+            ceiling = min(d["price"] for d in choices) - 1
+            if ceiling < 1:
+                return ask("There is no lower price. Change another filter?")
+            f["max_price"] = min(f.get("max_price") or ceiling, ceiling)
+            f["sort"] = "price"
+        if a == "menu":
+            chosen = resolve(t, choices)
+            venues_found = [
+                v
+                for v in venues
+                if v["name"].casefold() in t or re.search(r"\b" + v["id"].lower() + r"\b", t)
+            ]
+            if len(venues_found) == 1:
+                rid = venues_found[0]["id"]
+            elif len(chosen) == 1:
+                rid = chosen[0]["restaurant_id"]
+            else:
+                return ask("Which displayed restaurant or restaurant ID?")
+            f = {"restaurant_id": rid, **combine(prev.get("filters", {}), f)}
+            count = 25
+            a = "search"
+        if a == "menu_search":
+            if not choices or not f.get("restaurant_id"):
+                return ask("Open a restaurant menu first.")
+            a = "search"
+        if a in ("recommend", "rerank", "compare"):
+            if not choices:
                 return ask("Which results should I compare?")
-            return reply("suggest", "My pick from the previous results.", dict(items=selected))
+            if a == "compare":
+                selected = resolve(t, choices)
+                if len(selected) < 2:
+                    return ask("Which displayed numbers should I compare?")
+                summary = ", ".join(
+                    f"{d['name']} ₹{d['price']} · {d['eta']} min · {d['rating']} dish stars"
+                    for d in selected
+                )
+                return reply("comparison", summary, dict(items=selected))
+            mode = f.get("sort", "rating")
+            bounds = combine(s["profile"], f, cart.get("filters", {}))
+            criteria = Search.model_validate(f)
+            eligible = [
+                d
+                for d in choices
+                if eligible_row(d, bounds, criteria)
+                and (not items or d["restaurant_id"] == items[0]["restaurant_id"])
+                and d["price"] * n + cart["total"] <= (bounds["budget"] or 10000000)
+            ]
+            if not eligible:
+                return ask("No displayed dish meets these limits.")
+            selected = ranked(eligible, mode)
+            return reply(
+                "suggest",
+                labels[mode] + " from the displayed options.",
+                dict(
+                    items=selected[:1] if a == "recommend" else selected,
+                    quantity=n,
+                    recommendation=a == "recommend",
+                ),
+            )
+        if (
+            a == "pick"
+            and re.search(r"\b(it|this|that|recommended|your pick|you suggested)\b", t)
+            and not re.search(ordinal + "|" + label, t)
+        ):
+            focus = prev.get("data", {}).get("focus")
+            if focus:
+                choices = [d for d in choices if d["id"] == focus]
+            elif "recommend" in t:
+                return ask("Which recommendation do you mean?")
         if a == "replace" and is_reference(t.partition(" with ")[2]):
             old_items = resolve(t.partition(" with ")[0], items)
             new_items = resolve(t.partition(" with ")[2], choices)
@@ -499,8 +623,12 @@ async def act(s):
             )
         if a in ("set", "pick"):
             selected = (
-                choices[:1]
-                if a == "set" and not is_reference(t.replace("make it", ""))
+                (
+                    [d for d in choices if d["id"] == prev["data"]["focus"]]
+                    if prev.get("data", {}).get("focus")
+                    else choices[:1]
+                )
+                if a == "set" and not is_reference(re.sub(r"make (?:it|that)", "", t))
                 else resolve(t, choices)
             )
             if not selected:
@@ -539,6 +667,8 @@ async def act(s):
             if n < 1 or n > 50:
                 return ask("Choose a quantity from 1 to 50.")
             if items:
+                if f.get("restaurant_id") and f["restaurant_id"] != items[0]["restaurant_id"]:
+                    return ask("Your cart is from another restaurant. Review it before switching.")
                 f["restaurant_id"] = items[0]["restaurant_id"]
             if f.get("max_spice", 0) < 0:
                 return reply("refuse", "Already at minimum spice.")
@@ -553,8 +683,12 @@ async def act(s):
                 maximum = (ceiling - retained) // n
                 if maximum < 1:
                     return ask("There is no remaining budget. Change quantity or review your cart?")
-                f["max_price"] = maximum
-            results = await call("search_restaurants", **f, limit=max(count, 12))
+                f["max_price"] = min(f.get("max_price") or maximum, maximum)
+            if a == "replace":
+                f["exclude_ids"] = [old["id"]]
+            results = await call(
+                "get_menu" if f.get("restaurant_id") else "search_restaurants", **f, limit=max(count, 12)
+            )
             hits = results["items"]
             if a == "replace":
                 hits = [d for d in hits if d["id"] != old["id"]]
@@ -624,8 +758,9 @@ async def act(s):
                     eligible.sort(key=lambda d: -favourites.count(d["id"]))
                 return reply(
                     "suggest",
-                    "Here are matching options. Say “add the first” to review it.",
-                    dict(items=eligible[:count]),
+                    labels.get(f.get("sort", ""), "Here are matching options")
+                    + f". For {n} portion(s). Say “add the first” to review it.",
+                    dict(items=eligible[:count], quantity=n),
                 )
             choice = eligible[0]
         change = (
@@ -652,14 +787,25 @@ for x, y in [(START, "parse"), ("parse", "plan"), ("plan", "act"), ("act", END)]
 graph = builder.compile()
 
 
-async def respond(uid, token, profile, text, thread, emit=None, operation_id=None):
-    async with engine.connect() as c:
-        previous = await c.scalar(
-            select(messages.c.answer)
-            .where(messages.c.owner == uid, messages.c.thread == thread)
-            .order_by(messages.c.id.desc())
-            .limit(1)
-        )
+async def respond(uid, token, profile, text, thread, emit=None, operation_id=None, context_version=None):
+    async with context.guard(uid):
+        current = await context.current_profile(uid)
+        version, last, display = await context.load(uid, thread, current)
+        if current != profile or (context_version is not None and version != context_version):
+            return dict(
+                kind="clarify",
+                text="This conversation or profile changed. Refresh before continuing.",
+                data={},
+                filters={},
+                model="rules",
+                usage={},
+                trace=[],
+            )
+        previous = dict(display, latest=last)
+        return await turn(uid, token, current, text, thread, emit, operation_id, previous)
+
+
+async def turn(uid, token, profile, text, thread, emit, operation_id, previous):
     trace: list[dict] = []
     url = "http://127.0.0.1:" + os.getenv("PORT", "8000") + "/mcp"
     async with (
@@ -691,6 +837,4 @@ async def respond(uid, token, profile, text, thread, emit=None, operation_id=Non
             )
         )
     answer = dict(state["answer"], trace=trace)
-    async with engine.begin() as c:
-        await c.execute(messages.insert().values(owner=uid, thread=thread, question=text, answer=answer))
-    return answer
+    return await context.record(uid, thread, text, answer)

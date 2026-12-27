@@ -6,6 +6,7 @@ import random
 import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 from nicegui import app as gui
@@ -200,7 +201,17 @@ async def home():
     p = await api("profile")
     if not p:
         return
-    thread = gui.storage.user.get("thread", "main")
+    thread = gui.storage.tab.get("thread", "main")
+    version = ""
+
+    async def browse(search, menu=False):
+        nonlocal version
+        data = await api(
+            "browse", dict(thread=thread, context_version=version, search=search, menu=menu)
+        )
+        if data:
+            version = data["context_version"]
+        return data
 
     async def logout():
         await api("logout", {})
@@ -208,7 +219,7 @@ async def home():
         ui.navigate.to("/")
 
     def switch(key):
-        gui.storage.user["thread"] = key
+        gui.storage.tab["thread"] = key
         ui.navigate.to("/genie")
 
     async def show_profile():
@@ -267,7 +278,9 @@ async def home():
             with ui.row().classes("w-full justify-between items-center"):
                 ui.label(d["name"]).classes("font-bold text-base")
                 ui.label("₹" + str(d["price"])).classes("font-bold")
-            note(f"{d['restaurant']} · ★ {d['rating']} · {d['eta']} min")
+            note(
+                f"{d['restaurant']} · Dish ★ {d['rating']} · Restaurant ★ {d['restaurant_rating']} · {d['eta']} min"
+            )
             note(
                 f"{d['veg_type']} {'· Jain' if d['jain_friendly'] else ''} · Spice {d['spice_level']}/5 · Prep {d['prep_minutes']} min"
             )
@@ -295,13 +308,19 @@ async def home():
                 note(f"Quantity {d.get('quantity', 1)}")
 
     async def menu(d, rules=None):
-        data = await api("get_menu", dict(restaurant_id=d["restaurant_id"], **(rules or {})))
+        data = await browse(dict(restaurant_id=d["restaurant_id"], **(rules or {})), True)
         if data:
             with ui.dialog() as dialog, ui.card().classes("w-[520px] max-w-full"):
                 heading(d["restaurant"])
                 note(d["cuisine"] + " · " + d["open_hours"])
                 for row in data["items"]:
                     dish(row, rules=rules)
+
+            async def closed():
+                if current["page"] == "Chat":
+                    await page("Chat")
+
+            dialog.on("hide", closed)
             dialog.open()
 
     async def review():
@@ -390,7 +409,7 @@ async def home():
                 if o["status"] in ("PLACED", "ACCEPTED"):
                     button("Cancel order", lambda oid=o["order_id"]: cancel(oid), flat=True)
 
-    def answer(q, a):
+    def answer(q, a, send):
         ui.label(q).classes("question")
         note(" → ".join(x["tool"].replace("_", " ") for x in a["trace"]) + " · " + a["model"])
         ui.label(a["text"]).classes("font-bold text-lg")
@@ -409,9 +428,9 @@ async def home():
                     if k in ("diet", "budget", "max_minutes", "allergens")
                 },
             )
+        if a["kind"] == "suggest" and a["data"].get("items"):
+            compare(send, a.get("context_version"), lambda: version)
         if os.getenv("GEMINI_API_KEY"):
-            if a["kind"] == "suggest":
-                compare(a["data"]["items"])
             button("Listen", lambda: playback(a["text"]), "volume_up", True)
         if a["kind"] == "preview":
             note(f"{a['data']['address']} · {a['data']['eta']} min · " + a["data"]["warning"])
@@ -420,7 +439,12 @@ async def home():
             note(a["data"]["order_id"] + " · " + a["data"]["status"])
 
     async def conversation():
-        rows = await api("messages") or []
+        nonlocal version
+        state = await api("conversation?thread=" + quote(thread, safe=""))
+        if not state:
+            return
+        rows = state["rows"]
+        version = state["version"]
         heading(f"Hello, {p['name']}")
         hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
         meal = (
@@ -431,12 +455,9 @@ async def home():
             for prompt in ["Spicy under ₹300", "Recommend " + meal, "Order my usual"]:
                 button(prompt, lambda msg=prompt: send(msg), flat=True)
         feed = ui.column().classes("w-full")
-        with feed:
-            for row in rows:
-                if row["thread"] == thread:
-                    answer(row["question"], row["answer"])
 
         async def send(text):
+            nonlocal version
             if not text.strip() or not submit.enabled:
                 return
             submit.disable()
@@ -458,10 +479,11 @@ async def home():
                         " ✓" if step["ok"] else " failed"
                     )
 
-                result = await respond(uid, token, p, text[:600], thread, emit)
+                result = await respond(uid, token, p, text[:600], thread, emit, context_version=version)
                 if result:
+                    version = result.get("context_version", version)
                     with feed:
-                        answer(text, result)
+                        answer(text, result, send)
                     await refresh()
                     entry.run_method("focus")
             except Exception as exc:
@@ -495,6 +517,10 @@ async def home():
             )
             submit = ui.button(icon="send").classes("genie-send").props('unelevated aria-label="Send"')
 
+        with feed:
+            for row in rows:
+                answer(row["question"], row["answer"], send)
+
     async def explore():
         heading("Explore " + p["city"])
         q = ui.input("Restaurant, cuisine or dish").props("outlined dense").classes("w-full")
@@ -504,8 +530,7 @@ async def home():
             sort = ui.select(["rating", "eta", "price"], value="rating", label="Sort by").classes("w-28")
 
         async def find(offset=0):
-            data = await api(
-                "search_restaurants",
+            data = await browse(
                 dict(
                     query=q.value,
                     max_price=budget.value,

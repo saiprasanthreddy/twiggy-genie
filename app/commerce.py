@@ -26,6 +26,7 @@ from .db import (
     users,
     venues,
 )
+from .ranking import ranked
 
 Diet = Literal["veg", "jain", "nonveg", "eggetarian"]
 known = {"peanut", "tree_nut", "dairy", "soy", "gluten", "egg", "shellfish"}
@@ -85,6 +86,11 @@ class Profile(Constraints):
 
 
 class Search(Constraints):
+    min_dish_rating: float = Field(0, ge=0, le=5)
+    max_dish_rating: float = Field(5, ge=0, le=5)
+    max_rating: float = Field(5, ge=0, le=5)
+    strict_rating: bool = False
+    exclude_ids: list[str] = Field(default=[], max_length=50)
     scope: Literal["auto", "dish", "restaurant", "cuisine"] = "auto"
     query: str = Field("", max_length=120)
     city: str | None = None
@@ -96,7 +102,9 @@ class Search(Constraints):
     min_spice: int = Field(0, ge=0, le=5)
     max_spice: int = Field(5, ge=0, le=5)
     open_only: bool = True
-    sort: Literal["rating", "price", "eta"] = "rating"
+    sort: Literal["rating", "price", "eta", "restaurant_rating", "value", "expensive", "spice"] = (
+        "rating"
+    )
     offset: int = Field(0, ge=0)
     limit: int = Field(10, ge=1, le=50)
 
@@ -278,27 +286,39 @@ def matches(row, scope, query):
     )
 
 
+def eligible_row(d, rule, a):
+    if (a.open_only and not d["is_open"]) or not allowed(d, rule):
+        return False
+    if not a.min_price <= d["price"] <= min(a.max_price or 100000, rule["budget"] or 100000):
+        return False
+    if (
+        not a.min_spice <= d["spice_level"] <= a.max_spice
+        or d["id"] in a.exclude_ids
+        or not a.min_rating <= d["restaurant_rating"] <= a.max_rating
+        or not a.min_dish_rating <= d["rating"] <= a.max_dish_rating
+        or (
+            a.strict_rating
+            and (d["rating"] == a.min_dish_rating or d["restaurant_rating"] == a.min_rating)
+        )
+        or d["eta"] > (rule["max_minutes"] or 99999)
+    ):
+        return False
+    if a.cuisine.lower() not in d["cuisine"].lower():
+        return False
+    if not matches(d, a.scope, a.query):
+        return False
+    return True
+
+
 async def discover(c, p, a):
     require(not a.city or a.city.title() == p["city"], "Update delivery city first")
     rule = combine(p, a.model_dump())
     hits = []
     async for d in catalog(c, p, restaurant_id=a.restaurant_id):
-        if (a.open_only and not d["is_open"]) or not allowed(d, rule):
-            continue
-        if not a.min_price <= d["price"] <= min(a.max_price or 100000, rule["budget"] or 100000):
-            continue
-        if (
-            not a.min_spice <= d["spice_level"] <= a.max_spice
-            or d["restaurant_rating"] < a.min_rating
-            or d["eta"] > (rule["max_minutes"] or 99999)
-        ):
-            continue
-        if a.cuisine.lower() not in d["cuisine"].lower():
-            continue
-        if not matches(d, a.scope, a.query):
+        if not eligible_row(d, rule, a):
             continue
         hits.append(d)
-    hits.sort(key=lambda d: (-d["rating"] if a.sort == "rating" else d[a.sort], d["price"], d["id"]))
+    hits = ranked(hits, a.sort)
     return Result(
         message=f"{len(hits)} matching dishes",
         data=dict(items=hits[a.offset : a.offset + a.limit], count=len(hits), filters=rule),
