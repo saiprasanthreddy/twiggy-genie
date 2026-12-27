@@ -42,7 +42,7 @@ rates: dict[tuple, deque] = defaultdict(deque)
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request, exc):
-    logging.warning("Validation failed: %s", [(x["loc"], x["type"]) for x in exc.errors()])
+    logging.warning("Validation failed for %d fields", len(exc.errors()))
     return JSONResponse(
         {"detail": "Check input fields, city, supported allergies and password length."}, 422
     )

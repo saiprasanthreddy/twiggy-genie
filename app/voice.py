@@ -3,10 +3,13 @@
 import base64
 import io
 import os
+import time
 import wave
 
 import httpx
 from nicegui import ui
+
+from . import facts
 
 
 def wav(pcm):
@@ -48,9 +51,14 @@ async def speak(text):
     )
 
 
-async def playback(text):
+async def playback(answer):
+    start = time.monotonic()
     try:
+        text = facts.spoken(answer)
+        if len(text) > 600:
+            raise ValueError("Summary too long")
         source = await speak(text)
+        facts.event("speech", "playback", True, (time.monotonic() - start) * 1000)
         with ui.dialog() as dialog, ui.card():
             audio = ui.audio(source)
 
@@ -61,4 +69,5 @@ async def playback(text):
             ui.button("Stop", on_click=stop)
         dialog.open()
     except (ValueError, IndexError, KeyError, httpx.HTTPError):
-        ui.notify("Speech unavailable. Check Gemini TTS access.", type="warning")
+        facts.event("speech", "playback", False, (time.monotonic() - start) * 1000)
+        ui.notify("Audio unavailable. Please use the verified on-screen details.", type="warning")

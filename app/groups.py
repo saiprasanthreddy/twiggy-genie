@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException
 from pydantic import Field
 from sqlalchemy import select
 
+from . import facts
 from .commerce import Confirm, Denied, Preview, Strict, combine, require, run, summary
 from .db import engine, groups, users
 
@@ -28,6 +29,7 @@ class GroupAction(Strict):
         "confirm",
         "close",
     ]
+    expected_revision: int | None = Field(None, ge=0, strict=True)
     group: str = Field("", max_length=80)
     invitation: str = Field("", max_length=120)
     member: str = Field("", max_length=80)
@@ -64,10 +66,15 @@ async def action(c, uid, a):
     require(uid in members, "Group unavailable")
     if op in ("close", "remove", "preview", "confirm", "invite", "revoke"):
         require(host, "Host only")
+    if a.expected_revision is not None and op not in ("view", "join", "create"):
+        require(
+            a.expected_revision == group.revision,
+            "The group changed. Review the latest shared cart first.",
+        )
     if op == "close":
         await c.execute(groups.delete().where(groups.c.id == gid))
         return {"closed": True}
-    result: dict = {"group": gid, "host": host}
+    result: dict = {"group": gid, "host": host, "revision": group.revision}
     if op in ("invite", "create", "revoke"):
         code = secrets.token_urlsafe(24) if op != "revoke" else ""
         await c.execute(
@@ -94,7 +101,8 @@ async def action(c, uid, a):
         require(people[uid].cart.get("lines"), "Add dishes to your personal cart first")
         members[uid] = people[uid].cart
     if op in ("join", "share", "withdraw", "remove"):
-        await c.execute(update.values(members=members, revision=group.revision + 1))
+        result["revision"] = group.revision + 1
+        await c.execute(update.values(members=members, revision=group.revision + 1, pending=None))
     lines: dict[str, int] = {}
     entries = []
     try:
@@ -170,10 +178,15 @@ async def action(c, uid, a):
 def install(app, authenticate):
     @app.post("/api/group")
     async def shared(a: GroupAction, uid=Depends(authenticate)):
+        start = time.monotonic()
         try:
             async with engine.begin() as c:
                 if engine.dialect.name == "sqlite":
                     await c.exec_driver_sql("BEGIN IMMEDIATE")
-                return await action(c, uid, a)
+                result = await action(c, uid, a)
+                require(facts.valid(result), "Shared cart verification failed")
+            facts.event("group", a.action, True, (time.monotonic() - start) * 1000)
+            return result
         except Denied as exc:
+            facts.event("group", a.action, False, (time.monotonic() - start) * 1000)
             raise HTTPException(409, str(exc)) from None

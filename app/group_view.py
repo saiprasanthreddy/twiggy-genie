@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 from nicegui import app, ui
@@ -18,14 +19,49 @@ async def panel(api, refresh, heading, note, button):
     box = ui.column().classes("w-full")
     last: dict = {}
 
+    lock = asyncio.Lock()
+    review_dialog = None
+
     async def send(action, **fields):
+        if lock.locked():
+            if action != "view":
+                ui.notify("The group is updating. Please retry after refresh.")
+            return
+        async with lock:
+            await dispatch(action, **fields)
+
+    async def dispatch(action, **fields):
+        nonlocal review_dialog
+        if action not in ("create", "join", "view") and "revision" in last:
+            fields["expected_revision"] = last["revision"]
         args = {"group": store.get("group", ""), **fields, "action": action}
         result = await api("group", args)
         if not result:
+            if review_dialog:
+                review_dialog.close()
+                review_dialog = None
             if action == "view":
-                store.pop("group", None)
-                await draw({})
+                box.clear()
+                with box:
+                    note("Group unavailable. Check the invitation or try again.")
+                    button("Retry", lambda: send("view"))
+
+                    def leave_view():
+                        store.pop("group", None)
+                        ui.navigate.to("/genie")
+
+                    button("Leave this view", leave_view, flat=True)
+                last.clear()
+            elif store.get("group"):
+                await dispatch("view")
             return
+        if review_dialog and (
+            result.get("revision") != last.get("revision")
+            or result.get("warning")
+            or result.get("items") != last.get("items")
+        ):
+            review_dialog.close()
+            review_dialog = None
         if result.get("closed"):
             store.pop("group", None)
             if result.get("order_id"):
@@ -71,6 +107,7 @@ async def panel(api, refresh, heading, note, button):
 
                 button("Confirm group order", confirm)
                 button("Back", review.close, flat=True)
+            review_dialog = review
             review.open()
         if last != result:
             await draw(result)
@@ -100,8 +137,7 @@ async def panel(api, refresh, heading, note, button):
                         member["name"]
                         + (" · host" if member["owner"] else "")
                         + (" · you" if member["mine"] else "")
-                        + " · ₹"
-                        + str(member["total"])
+                        + (f" · ₹{member['total']}" if member["total"] is not None else " · unavailable")
                     )
                     if data["host"] and not member["mine"]:
                         button(
@@ -111,6 +147,7 @@ async def panel(api, refresh, heading, note, button):
                 note(f"{d['quantity']} × {d['name']} · ₹{d['line_total']}")
             if "total" in data:
                 heading("₹" + str(data["total"]))
+                note(f"Estimated delivery {data['eta']} min · shared revision {data['revision']}")
             if data["host"]:
                 if data.get("items"):
                     button("Review shared cart", lambda: send("preview"))

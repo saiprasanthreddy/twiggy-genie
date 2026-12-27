@@ -12,8 +12,9 @@ import httpx
 from nicegui import app as gui
 from nicegui import ui
 
+from . import facts
 from .cart_checks import batch, verified
-from .commerce import known
+from .commerce import effective_limits, known
 from .db import cities, production, secret
 from .group_view import panel
 from .insights import dashboard
@@ -115,6 +116,10 @@ async def api(path, body=None, method=None):
                 ui.notify(r.json().get("detail", "Request failed"), type="negative")
                 return None
             data = r.json()
+            if isinstance(data, dict) and not facts.valid(data.get("data", data)):
+                facts.event("display", "render", False, 0)
+                ui.notify("Unable to verify these details. Refresh and try again.", type="warning")
+                return None
             if isinstance(data, dict) and "ok" in data and "data" in data:
                 if not data["ok"]:
                     ui.notify(data["message"], type="negative")
@@ -243,7 +248,7 @@ async def home():
 
     editing = False
 
-    async def change(**args):
+    async def change(display_revision=None, **args):
         nonlocal editing
         if editing:
             return
@@ -251,6 +256,10 @@ async def home():
         try:
             before = await api("view_cart", {})
             if not before and args.get("operation") != "clear":
+                return
+            if display_revision is not None and (not before or before["revision"] != display_revision):
+                await refresh()
+                ui.notify("Your cart changed. Review the current quantities first.", type="warning")
                 return
             if before:
                 args["expected_revision"] = before["revision"]
@@ -273,7 +282,7 @@ async def home():
         finally:
             editing = False
 
-    def dish(d, edit=False, adding=True, rules=None, portions=1):
+    def dish(d, edit=False, adding=True, rules=None, portions=1, revision=None):
         with ui.column().classes("dish"):
             with ui.row().classes("w-full justify-between items-center"):
                 ui.label(d["name"]).classes("font-bold text-base")
@@ -282,7 +291,7 @@ async def home():
                 origin = "city centre" if p.get("lat") is None else "saved location"
                 note(f"About {d['distance_km']} km from {origin}")
             note(
-                f"{d['restaurant']} · Dish ★ {d['rating']} · Restaurant ★ {d['restaurant_rating']} · {d['eta']} min"
+                f"{d['restaurant']} · Dish ★ {d['rating']} · Restaurant ★ {d['restaurant_rating']} · {d['eta']} min estimate ({d.get('eta_origin', 'delivery area')})"
             )
             note(
                 f"{d['veg_type']} {'· Jain' if d['jain_friendly'] else ''} · Spice {d['spice_level']}/5 · Prep {d['prep_minutes']} min"
@@ -295,14 +304,29 @@ async def home():
                     button(
                         "",
                         lambda: change(
-                            operation="set" if q > 1 else "remove", dish_id=k, quantity=max(1, q - 1)
+                            display_revision=revision,
+                            operation="set" if q > 1 else "remove",
+                            dish_id=k,
+                            quantity=max(1, q - 1),
                         ),
                         "remove",
                         True,
                     )
                     ui.label(str(q))
-                    button("", lambda: change(operation="set", dish_id=k, quantity=q + 1), "add", True)
-                    button("", lambda: change(operation="remove", dish_id=k), "delete_outline", True)
+                    button(
+                        "",
+                        lambda: change(
+                            display_revision=revision, operation="set", dish_id=k, quantity=q + 1
+                        ),
+                        "add",
+                        True,
+                    )
+                    button(
+                        "",
+                        lambda: change(display_revision=revision, operation="remove", dish_id=k),
+                        "delete_outline",
+                        True,
+                    )
             elif adding:
                 with ui.row():
                     button("Add", lambda: change(dish_id=k, quantity=portions, **(rules or {})), "add")
@@ -367,7 +391,7 @@ async def home():
             note("Add a dish to start your order.")
             return
         for d in data["items"]:
-            dish(d, True)
+            dish(d, True, revision=data["revision"])
         cap = data["filters"]["budget"]
         if cap:
             ui.linear_progress(value=min(data["total"] / cap, 1), show_value=False)
@@ -375,16 +399,39 @@ async def home():
         note(f"Subtotal ₹{data['subtotal']} · {data['eta']} min")
         heading(f"Total ₹{data['total']}")
         button("Review order", review, "receipt_long").classes("w-full")
-        button("Clear cart", lambda: change(operation="clear"), flat=True)
+        button(
+            "Clear cart", lambda: change(display_revision=data["revision"], operation="clear"), flat=True
+        )
+
+    shown_revision = -1
+    refresh_seq = 0
 
     async def refresh():
+        nonlocal shown_revision, refresh_seq
+        refresh_seq += 1
+        seq = refresh_seq
         data = await api("view_cart", {})
-        side.clear()
-        with side:
-            if data:
-                cart(data)
-            else:
-                button("Reset unavailable cart", lambda: change(operation="clear"))
+        if seq != refresh_seq or (data and data["revision"] < shown_revision):
+            return None
+        changed = not data or shown_revision != data["revision"]
+        if changed:
+            side.clear()
+            with side:
+                if data:
+                    shown_revision = data["revision"]
+                    cart(data)
+                else:
+                    shown_revision = -1
+                    note("Cart details unavailable.")
+                    button("Retry", refresh)
+                    button("Reset unavailable cart", lambda: change(operation="clear"))
+            if current["page"] == "Cart":
+                middle.clear()
+                with middle:
+                    if data:
+                        cart(data)
+                    else:
+                        note("Refresh to verify your cart.")
         return data
 
     async def cancel(oid):
@@ -405,7 +452,7 @@ async def home():
             with ui.card().classes("w-full"):
                 ui.label(o["status"].replace("_", " ")).classes("text-green-800 font-bold")
                 note(o["order_id"] + " · ₹" + str(o["total"]))
-                note(" → ".join(i["status"] for i in o["history"]))
+                note("Simulated tracking · " + " → ".join(i["status"] for i in o["history"]))
                 for d in o["items"]:
                     ui.label(f"{d['quantity']} × {d['name']}")
                 button("Reorder", lambda row=o: reorder(row), flat=True)
@@ -414,6 +461,10 @@ async def home():
 
     def answer(q, a, send):
         ui.label(q).classes("question")
+        if not facts.checked(a):
+            facts.event("display", "render", False, 0)
+            note("This answer could not be verified. Please repeat your search.")
+            return
         note(" → ".join(x["tool"].replace("_", " ") for x in a["trace"]) + " · " + a["model"])
         ui.label(a["text"]).classes("font-bold text-lg")
         if a["data"].get("candidates"):
@@ -427,14 +478,15 @@ async def home():
                 portions=a["data"].get("quantity", 1),
                 rules={
                     k: v
-                    for k, v in a["filters"].items()
+                    for k, v in effective_limits(a["filters"]).items()
                     if k in ("diet", "budget", "max_minutes", "allergens")
                 },
             )
         if a["kind"] == "suggest" and a["data"].get("items"):
             compare(send, a.get("context_version"), lambda: version)
         if os.getenv("GEMINI_API_KEY"):
-            button("Listen", lambda: playback(a["text"]), "volume_up", True)
+            if a.get("source"):
+                button("Listen", lambda: playback(a), "volume_up", True)
         if a["kind"] == "preview":
             note(f"{a['data']['address']} · {a['data']['eta']} min · " + a["data"]["warning"])
             button("Review order", review)
@@ -616,6 +668,8 @@ async def home():
     live = note("")
 
     async def tick():
+        if not editing:
+            await refresh()
         data = await api("track_order", {})
         if data and data["orders"]:
             last = data["orders"][0]

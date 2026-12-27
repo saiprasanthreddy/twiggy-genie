@@ -7,6 +7,7 @@ from weakref import WeakValueDictionary
 
 from sqlalchemy import select
 
+from . import facts
 from .commerce import allowed, catalog, combine
 from .db import conversations, engine, messages, snapshots, users
 
@@ -78,6 +79,17 @@ async def load(uid, thread, p):
 
 async def record(uid, thread, text, answer):
     version = secrets.token_hex(16)
+    if not facts.valid(answer["data"]):
+        answer = dict(
+            kind="refuse",
+            text="I couldn’t verify this result. Refresh your cart and orders.",
+            data={},
+            filters={},
+            model="rules",
+            usage={},
+            trace=[],
+        )
+    answer["source"] = facts.provenance(answer)
     answer["context_version"] = version
     data = answer["data"]
     async with engine.begin() as c:
@@ -100,7 +112,7 @@ async def record(uid, thread, text, answer):
                     expires=int(time.time()) + 3600,
                 )
             )
-        elif answer["kind"] in ("refuse", "order", "cart"):
+        elif answer["kind"] in ("refuse", "order", "cart") and not data.get("read_only"):
             values.update(snapshot=None, focus=None)
         if h:
             await c.execute(

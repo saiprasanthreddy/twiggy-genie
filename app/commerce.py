@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select
 
+from . import facts
 from .db import (
     center,
     cities,
@@ -86,7 +87,16 @@ class Profile(Constraints):
         return self
 
 
+def effective_limits(values):
+    # Keep the stated ceiling for display. Enforce an exclusive bound in whole rupees.
+    below = values.get("below")
+    if not below:
+        return values
+    return dict(values, budget=min(values.get("budget") or below, below - 1))
+
+
 class Search(Constraints):
+    below: int | None = Field(None, ge=2, le=100000)
     occasion: Occasion | None = None
     fresh_only: bool = False
     preferred_families: list[str] = Field(default=[], max_length=12)
@@ -258,7 +268,13 @@ async def catalog(c, p, ids=None, restaurant_id=None):
         )
         row.pop("source_description")
         row.pop("source_price_band")
-        yield dict(row, eta=row["prep_minutes"] + travel(loc[0], loc[1], row["lat"], row["lng"]))
+        minutes = travel(loc[0], loc[1], row["lat"], row["lng"])
+        yield dict(
+            row,
+            eta=row["prep_minutes"] + minutes,
+            travel_minutes=minutes,
+            eta_origin="city centre" if p["lat"] is None else "saved location",
+        )
 
 
 def tokens(text):
@@ -324,7 +340,7 @@ def eligible_row(d, rule, a):
 
 async def discover(c, p, a):
     require(not a.city or a.city.title() == p["city"], "Update delivery city first")
-    rule = combine(p, a.model_dump())
+    rule = combine(p, effective_limits(a.model_dump()))
     hits = []
     async for d in catalog(c, p, restaurant_id=a.restaurant_id):
         if not eligible_row(d, rule, a):
@@ -591,6 +607,10 @@ async def execute(uid, name, args):
             result = await run(c, u, args)
         except Denied as e:
             result = Result(ok=False, message=str(e))
+        if result.ok and not facts.valid(result.data):
+            facts.event("tool", name, False, (time.monotonic() - start) * 1000)
+            raise Denied("Catalogue verification failed")
+        facts.event("tool", name, result.ok, (time.monotonic() - start) * 1000)
         await c.execute(
             logs.insert().values(
                 owner=uid, tool=name, ok=result.ok, ms=int((time.monotonic() - start) * 1000)

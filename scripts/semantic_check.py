@@ -21,7 +21,7 @@ async def run():
     async with httpx.AsyncClient(base_url=base, timeout=75) as client:
         for start in range(0, len(cases), 4):
             rows.extend(await asyncio.gather(*(check(client, c) for c in cases[start : start + 4])))
-    out = Path(".local/p1")
+    out = Path(".local/p2")
     out.mkdir(exist_ok=True, parents=True)
     vocab = {
         w

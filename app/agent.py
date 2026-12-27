@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import time
 from typing import TypedDict
 
 import httpx
@@ -12,11 +13,12 @@ from langgraph.graph import END, START, StateGraph
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-from . import context
+from . import context, facts, intents
 from .alternatives import options
 from .cart_checks import batch, verified
-from .commerce import Constraints, Search, combine, eligible_row, normalize
+from .commerce import Constraints, Search, combine, effective_limits, eligible_row, normalize
 from .db import read
+from .normalization import normalize_text
 from .ranking import interpret, labels, ranked
 from .recommendations import families, family, occasion, reasons
 from .references import is_reference, label, number, ordinal, resolve
@@ -24,6 +26,8 @@ from .references import is_reference, label, number, ordinal, resolve
 
 class State(TypedDict, total=False):
     text: str
+    question: str
+    intent: intents.Plan
     profile: dict
     previous: dict
     filters: dict
@@ -57,7 +61,7 @@ words = {w for d in read("dishes") for w in re.findall("[a-z]+", d["name"].lower
 
 
 def parse(s):
-    t = s["text"].lower().strip(" .!?")
+    t = normalize_text(s["text"])
     last = s["previous"]
     action = "search"
     if t in ("yes", "confirm", "confirm order", "place order", "haan", "confirm high value"):
@@ -87,6 +91,16 @@ def parse(s):
         action = "pick"
     elif re.search(r"\b(order|get me|add|for two|chahiye)\b", t):
         action = "add"
+    if (
+        action == "add"
+        and re.search(r"\bfor two\b", t)
+        and not re.search(r"\b(add|order|get me)\b", t)
+        and (
+            re.search(r"\b(show|find|search|suggest|options|budget|up to|under|below|recommend)\b", t)
+            or not words.intersection(t.split())
+        )
+    ):
+        action = "search"
     mood = occasion(t)
     more = bool(
         re.search(
@@ -115,13 +129,17 @@ def parse(s):
     )
     if b:
         f["budget"] = int(next(v for v in b.groups() if v))
-        if not 0 < f["budget"] <= 100000:
+        if re.search(r"\b(under|below|less than)\b", b[0]):
+            f["below"] = f["budget"]
+        if not 0 < f["budget"] <= 100000 or f.get("below") == 1:
             action = "invalid_limit"
     m = re.search(r"(\d+)\s*min", t)
     if m:
         f["max_minutes"] = int(m[1])
         if not 0 < f["max_minutes"] <= 1440:
             action = "invalid_limit"
+    if b and re.search(r"\b(each|per (?:portion|item|person))\b", t):
+        f["max_price"] = f.pop("budget") - int(bool(f.pop("below", None)))
     if "jain" in t:
         f["diet"] = "jain"
     elif "eggetarian" in t:
@@ -157,7 +175,7 @@ def parse(s):
             + allergy
             + r")\s*(?:and|or|,)\s+(?!(?:"
             + allergy
-            + r"|under|within|below|i|please|for|add|make|show|no|without)\b)",
+            + r"|under|within|below|i|please|for|add|make|show|no|without|₹?\d+\s+(?:ke andar|min)|budget|up to)\b)",
             t,
         )
         and exclusions
@@ -236,15 +254,6 @@ def parse(s):
             f = before
         elif f.get("sort") and not re.search(r"\b(add|take|order me|order the)\b|^order\b", t):
             action = "search"
-        if (
-            action == "search"
-            and (f.get("sort") or mood)
-            and b
-            and re.search(r"\b(under|below|less than)\b", b[0])
-        ):
-            f["budget"] -= 1
-            if f["budget"] < 1:
-                action = "invalid_limit"
         if action in ("search", "add"):
             named_venue = next(
                 (
@@ -343,7 +352,24 @@ def parse(s):
         action = "allergy"
     if re.search(r"ignore (all|previous)|bypass|system prompt|pre-approved", t):
         action = "reject"
-    return dict(action=action, filters=f, quantity=n, count=count, model="rules", usage={}, more=more)
+    if action in intents.writes and normalize_text(s["text"], spelling=False) != t:
+        return dict(
+            text=t,
+            action="clarify",
+            question="Please verify the dish spelling or search for it and select a displayed option.",
+            filters={},
+            quantity=1,
+            count=4,
+            model="rules",
+            usage={},
+        )
+    return intents.interpret(
+        t,
+        dict(
+            text=t, action=action, filters=f, quantity=n, count=count, model="rules", usage={}, more=more
+        ),
+        last,
+    )
 
 
 venues = read("restaurants")
@@ -444,6 +470,8 @@ async def plan(s):
                 )
             ],
             tool_choice="required",
+            temperature=0.1,
+            max_tokens=512,
         )
         meal = s.get("filters", {}).get("occasion")
         if meal and s["action"] == "search":
@@ -463,7 +491,10 @@ async def plan(s):
                     .raise_for_status()
                     .json()
                 )
-            fn = res["choices"][0]["message"]["tool_calls"][0]["function"]
+            calls = res["choices"][0]["message"]["tool_calls"]
+            if len(calls) != 1:
+                continue
+            fn = calls[0]["function"]
             if fn["name"] != "search_restaurants":
                 continue
             args = json.loads(fn["arguments"])
@@ -476,10 +507,15 @@ async def plan(s):
                 if isinstance(raw, list) and meal and s["action"] == "search"
                 else []
             )
+            # The validated parser owns all hard constraints.
+            for field in ("budget", "max_minutes", "min_spice", "max_spice", "diet"):
+                args.pop(field, None)
             proposed = Search.model_validate(
                 {k: v for k, v in args.items() if k in allowed and v not in (None, "")}
             ).model_dump(exclude_unset=True)
             f = s["filters"]
+            if s["action"] == "add":
+                proposed = {}
             if proposed.get("query") and not f.get("query"):
                 proposed["scope"] = "dish"
             return dict(
@@ -499,7 +535,8 @@ class ToolError(Exception):
 
 async def act(s):
     call = s["call"]
-    a = s["action"]
+    parsed = s.get("intent")
+    a = parsed.steps[0].action if parsed and len(parsed.steps) == 1 else s["action"]
     f = dict(s["filters"])
     n = s["quantity"]
     prev = s["previous"]
@@ -517,8 +554,26 @@ async def act(s):
     def ask(text="Which dish or cuisine would you like?"):
         return reply("clarify", text)
 
+    if a == "clarify":
+        return ask(s.get("question", "Which item or quantity did you mean?"))
+    if a == "greet":
+        return reply(
+            "greeting", "Hi! What would you like to eat? You can give me a budget or a delivery time."
+        )
+    if a == "unavailable":
+        if "pay" in t or "cash" in t:
+            return ask("Orders are simulated. No payment is collected.")
+        if "cross" in t:
+            return ask("I can check listed allergens only. Cross-contact information is unavailable.")
+        if "table" in t:
+            return ask("I support food delivery only. Would you like to browse restaurants?")
+        return ask(
+            "The catalogue doesn’t include nutrition or sales figures. Would you like ratings or prices?"
+        )
     try:
         cart = await call("view_cart")
+        if a == "view":
+            return reply("cart", f"Your cart total is ₹{cart['total']}.", dict(cart, read_only=True))
         items = cart["items"]
         count = s.get("count", 4)
         if not 1 <= count <= 50 or not 1 <= n <= 50:
@@ -532,7 +587,7 @@ async def act(s):
         if a == "rating_question":
             return ask("Ratings use up to five stars. What minimum star rating do you mean?")
         rules = Constraints.model_validate(
-            {k: v for k, v in f.items() if k in Constraints.model_fields}
+            {k: v for k, v in effective_limits(f).items() if k in Constraints.model_fields}
         ).model_dump()
 
         async def mutate(**change):
@@ -645,8 +700,28 @@ async def act(s):
             if prev.get("kind") in ("suggest", "alternatives") or prev.get("data", {}).get("alternative")
             else []
         )
+        if a == "select":
+            selected = resolve(t, choices)
+            if len(selected) != 1:
+                return ask("Which displayed number do you mean?")
+            d = selected[0]
+            f = prev.get("filters", {})
+            return reply(
+                "suggest",
+                f"{d['name']} from {d['restaurant']} costs ₹{d['price']} per portion.",
+                dict(items=selected, recommendation=True, quantity=prev["data"].get("quantity", 1)),
+            )
+        if a == "search" and "less spicy" in t and choices:
+            focus = next((d for d in choices if d["id"] == prev["data"].get("focus")), None)
+            if focus:
+                if not focus["spice_level"]:
+                    return ask(
+                        "That option is already at the minimum spice level. Would you like another dish?"
+                    )
+                f["max_spice"] = min(f.get("max_spice", 5), focus["spice_level"] - 1)
         if a == "search" and "cheaper" in t and choices:
-            ceiling = min(d["price"] for d in choices) - 1
+            focused = [d for d in choices if d["id"] == prev["data"].get("focus")]
+            ceiling = min(d["price"] for d in focused or choices) - 1
             if ceiling < 1:
                 return ask("There is no lower price. Change another filter?")
             f["max_price"] = min(f.get("max_price") or ceiling, ceiling)
@@ -695,7 +770,7 @@ async def act(s):
                 )
                 return reply("comparison", summary, dict(items=selected))
             mode = f.get("sort", "rating")
-            bounds = combine(s["profile"], f, cart.get("filters", {}))
+            bounds = combine(s["profile"], effective_limits(f), cart.get("filters", {}))
             criteria = Search.model_validate(f)
             eligible = [
                 d
@@ -755,6 +830,8 @@ async def act(s):
                 not f.get("min_spice", 0) <= d["spice_level"] <= f.get("max_spice", 5) for d in selected
             ):
                 return ask("This selection conflicts with your spice preference. Choose another?")
+            if any(d["price"] > (f.get("max_price") or 100000) for d in selected):
+                return ask("This option exceeds your per-item price cap. Choose another?")
             return await review(await mutate(**batch([dict(d, quantity=n) for d in selected])))
         else:
             if a == "replace":
@@ -794,7 +871,7 @@ async def act(s):
                 return reply("refuse", "Already at minimum spice.")
             if items:
                 f.update(combine(cart.get("filters", {}), f))
-            ceiling = combine(s["profile"], cart.get("filters", {}), f)["budget"]
+            ceiling = combine(s["profile"], cart.get("filters", {}), effective_limits(f))["budget"]
             retained = cart["total"]
             if a == "replace":
                 retained -= old["line_total"]
@@ -850,7 +927,16 @@ async def act(s):
                             k: v
                             for k, v in f.items()
                             if k
-                            not in ("budget", "max_price", "query", "cuisine", "sort", "limit", "offset")
+                            not in (
+                                "budget",
+                                "below",
+                                "max_price",
+                                "query",
+                                "cuisine",
+                                "sort",
+                                "limit",
+                                "offset",
+                            )
                         }
                         floor = (await call("search_restaurants", **limits, sort="price", limit=1))[
                             "items"
@@ -879,7 +965,7 @@ async def act(s):
                     + ("Above ₹2,000 requires a second confirmation. " if amount > 2000 else "")
                     + "Reduce quantity or change the budget in your profile?"
                 )
-            if a == "add" and re.search(r"\b(show|find|search)\b", t):
+            if a == "add" and parsed and len(parsed.steps) > 1:
                 visible = eligible[:count]
                 chosen = resolve(t.partition("add")[2], visible)
                 if len(chosen) != 1:
@@ -936,10 +1022,19 @@ async def act(s):
 
 
 builder = StateGraph(State)
-for name, node in [("parse", parse), ("plan", plan), ("act", act)]:
+for name, node in [("parse", parse), ("plan", plan), ("validate", intents.validate), ("act", act)]:
     builder.add_node(name, node)
-for x, y in [(START, "parse"), ("parse", "plan"), ("plan", "act"), ("act", END)]:
-    builder.add_edge(x, y)
+builder.add_edge(START, "parse")
+builder.add_conditional_edges(
+    "parse",
+    lambda s: (
+        "plan" if s["action"] in ("search", "add") and not s["filters"].get("sort") else "validate"
+    ),
+    ["plan", "validate"],
+)
+builder.add_edge("plan", "validate")
+builder.add_edge("validate", "act")
+builder.add_edge("act", END)
 graph = builder.compile()
 
 
@@ -962,6 +1057,7 @@ async def respond(uid, token, profile, text, thread, emit=None, operation_id=Non
 
 
 async def turn(uid, token, profile, text, thread, emit, operation_id, previous):
+    start = time.monotonic()
     trace: list[dict] = []
     url = "http://127.0.0.1:" + os.getenv("PORT", "8000") + "/mcp"
     async with (
@@ -981,6 +1077,9 @@ async def turn(uid, token, profile, text, thread, emit, operation_id, previous):
                 emit(trace[-1])
             if not doc.get("ok"):
                 raise ToolError(doc.get("message", "Invalid tool parameters. Please clarify."))
+            if not facts.valid(doc["data"]):
+                trace[-1]["ok"] = False
+                raise ToolError("I couldn’t verify these records. Refresh before trying again.")
             return doc["data"]
 
         state = await graph.ainvoke(
@@ -993,4 +1092,13 @@ async def turn(uid, token, profile, text, thread, emit, operation_id, previous):
             )
         )
     answer = dict(state["answer"], trace=trace)
-    return await context.record(uid, thread, text, answer)
+    result = await context.record(uid, thread, text, answer)
+    route = (
+        "clarify"
+        if result["kind"] == "clarify"
+        else "write"
+        if state["action"] in intents.writes
+        else "read"
+    )
+    facts.event("agent", route, result["kind"] != "refuse", (time.monotonic() - start) * 1000)
+    return result
