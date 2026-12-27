@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         callback + "*",
         lambda route: route.fulfill(status=200, content_type="text/plain", body="Callback"),
     )
-    page.goto(
+    consent_url = (
         base
         + "/authorize?"
         + urlencode(
@@ -115,6 +115,7 @@ with sync_playwright() as pw:
             )
         )
     )
+    page.goto(consent_url)
     page.get_by_text("Authorize AI access?", exact=True).wait_for()
     boxes = page.get_by_role("checkbox")
     assert boxes.count() == 6 and page.locator('[role="checkbox"][aria-checked="true"]').count() == 2
@@ -127,7 +128,41 @@ with sync_playwright() as pw:
         form=dict(**params, grant_type="authorization_code", code_verifier=verifier, code=code),
     )
     assert set(grant.json()["scope"].split()) == {"restaurants:read", "menu:read", "cart:read"}
-    print("OAuth checkbox consent passed")
+    denied = page.request.post(
+        base + "/mcp",
+        headers={
+            "Authorization": "Bearer " + grant.json()["access_token"],
+            "Accept": "application/json, text/event-stream",
+        },
+        data={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "track_order", "arguments": {}},
+        },
+    )
+    assert denied.json()["result"]["isError"]
+    page.goto(consent_url)
+    page.get_by_text("Recent requests needed orders:read", exact=False).wait_for()
+    click("Allow access")
+    page.get_by_text("Select the missing permissions", exact=False).wait_for()
+    click("Select cart and order tracking")
+    page.locator('[role="checkbox"][aria-checked="true"]').nth(4).wait_for()
+    click("Allow access")
+    page.wait_for_url(callback + "*")
+    code = parse_qs(urlsplit(page.url).query)["code"][0]
+    grant = page.request.post(
+        base + "/token",
+        form=dict(**params, grant_type="authorization_code", code_verifier=verifier, code=code),
+    )
+    assert set(grant.json()["scope"].split()) == {
+        "restaurants:read",
+        "menu:read",
+        "cart:read",
+        "cart:write",
+        "orders:read",
+    }
+    print("OAuth checkbox consent and retry passed")
     assert not errors, errors
     print("Storefront, menu, quantity, assistant, login and session passed")
     browser.close()

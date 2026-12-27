@@ -135,6 +135,7 @@ async def guard(request, call_next):
                 401,
                 headers={"WWW-Authenticate": challenge},
             )
+        label = access.client_label.set(grant.label if allowed is not None else "")
         granted = access.active.set(allowed)
         token = identity.set(uid)
         try:
@@ -142,6 +143,7 @@ async def guard(request, call_next):
         finally:
             identity.reset(token)
             access.active.reset(granted)
+            access.client_label.reset(label)
     return await call_next(request)
 
 

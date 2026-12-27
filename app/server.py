@@ -9,7 +9,7 @@ from mcp import types
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from .access import active, origin, permissions
+from .access import active, first_challenge, origin, permissions
 from .commerce import Result, execute, tools
 
 identity: ContextVar[str] = ContextVar("identity")
@@ -30,7 +30,13 @@ class CommerceServer(FastMCP):
         needed = permissions.get(name)
         if granted is not None and needed and needed not in granted:
             required = " ".join(sorted(granted | {needed}))
-            message = f"Required scope: {needed}. Reauthorize with this permission. No action taken."
+            prompt = first_challenge(identity.get(), needed)
+            message = (
+                f"Required scope: {needed}. Your current token lacks this permission. "
+                f"Reconnect Twiggy Genie and select {needed} before allowing access. "
+                "If unavailable, register the connection again with this permission. "
+                "No action taken. Do not retry until permissions change."
+            )
             challenge = (
                 f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/mcp", '
                 f'error="insufficient_scope", error_description="Missing {needed}", scope="{required}"'
@@ -39,7 +45,7 @@ class CommerceServer(FastMCP):
                 isError=True,
                 content=[types.TextContent(type="text", text=message)],
                 structuredContent=Result(ok=False, message=message).model_dump(),
-                _meta={"mcp/www_authenticate": [challenge]},
+                _meta={"mcp/www_authenticate": [challenge]} if prompt else {},
             )
         return await super().call_tool(name, arguments)
 

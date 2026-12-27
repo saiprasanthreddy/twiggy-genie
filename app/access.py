@@ -4,6 +4,7 @@ import hashlib
 import re
 import secrets
 import time
+from collections import OrderedDict
 from contextvars import ContextVar
 from urllib.parse import urlsplit
 
@@ -21,6 +22,7 @@ from mcp.server.auth.routes import create_auth_routes, create_protected_resource
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 from pydantic import AnyHttpUrl, Field
 from sqlalchemy import select
+from starlette.routing import Route
 
 from .artwork import origin
 from .commerce import Strict
@@ -40,6 +42,29 @@ permissions = dict(
 scopes = sorted(set(permissions.values()))
 default = ["restaurants:read", "menu:read"]
 active: ContextVar[frozenset | None] = ContextVar("scopes", default=None)
+
+
+# UI hints only. Never merge these into offered, selected or granted permissions.
+client_label: ContextVar[str] = ContextVar("client_label", default="")
+prompts: OrderedDict[tuple[str, str, str], float] = OrderedDict()
+
+
+def missing_permissions(uid, label):
+    now = time.monotonic()
+    while prompts and next(iter(prompts.values())) <= now:
+        prompts.popitem(last=False)
+    return [scope for scope in scopes if (uid, label, scope) in prompts]
+
+
+def first_challenge(uid, needed):
+    # Reissuing the same narrow token must not restart the auth dialog.
+    label = client_label.get()
+    if needed in missing_permissions(uid, label):
+        return False
+    prompts[uid, label, needed] = time.monotonic() + 600
+    if len(prompts) > 4096:
+        prompts.popitem(last=False)
+    return True
 
 
 def digest(token):
@@ -261,7 +286,16 @@ def install_access(app, authenticate):
         if key not in pending:
             raise HTTPException(400, "Expired connection request")
         _, _, params, offered, selected = pending[key]
-        return dict(redirect=str(params.redirect_uri), scopes=selected, available=offered)
+        uri = str(params.redirect_uri)
+        return JSONResponse(
+            dict(
+                redirect=uri,
+                scopes=selected,
+                available=offered,
+                missing=missing_permissions(uid, urlsplit(uri).netloc),
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/api/consent/{key}/{decision}")
     async def approve(key: str, decision: str, body: Consent | None = None, uid=Depends(authenticate)):
@@ -299,7 +333,7 @@ def install_access(app, authenticate):
     @app.get("/.well-known/oauth-authorization-server")
     async def metadata():
         return dict(
-            issuer=origin,
+            issuer=str(issuer),
             authorization_endpoint=origin + "/authorize",
             registration_endpoint=origin + "/register",
             token_endpoint=origin + "/token",
@@ -335,8 +369,14 @@ def install_access(app, authenticate):
         return JSONResponse(dict(data, client_id=cid), 201)
 
     issuer = AnyHttpUrl(origin)
-    app.router.routes.extend(
-        create_protected_resource_routes(AnyHttpUrl(resource), [issuer], scopes, "Twiggy Genie")
+    protected = create_protected_resource_routes(AnyHttpUrl(resource), [issuer], scopes, "Twiggy Genie")
+    app.router.routes.extend(protected)
+    app.router.routes.append(
+        Route(
+            "/.well-known/oauth-protected-resource",
+            endpoint=protected[0].endpoint,
+            methods=["GET", "OPTIONS"],
+        )
     )
     for route in create_auth_routes(Provider(), issuer):
         if route.path in ("/authorize", "/token"):

@@ -8,12 +8,14 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
+import jwt
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from sqlalchemy import update
 
-from app.db import connections, engine
+from app.access import Provider
+from app.db import connections, engine, secret
 
 base = os.environ["BASE_URL"]
 
@@ -103,6 +105,8 @@ async def test_oauth():
             code_challenge_method="S256",
             code_challenge=challenge,
         )
+        mismatch = dict(request, redirect_uri="http://127.0.0.1:8892/callback")
+        assert (await c.get("/authorize", params=mismatch)).status_code == 400
         redirect = await c.get("/authorize", params=request)
         assert redirect.status_code in (302, 303, 307)
         key = parse_qs(urlsplit(redirect.headers["location"]).query)["ticket"][0]
@@ -121,6 +125,9 @@ async def test_oauth():
             resource=resource,
             grant_type="authorization_code",
         )
+        assert (
+            await c.post("/token", data=dict(body, redirect_uri=mismatch["redirect_uri"]))
+        ).status_code == 400
         assert (await c.post("/token", data=dict(body, resource=base))).status_code == 400
         assert (
             await c.post("/token", data=dict(body, code_verifier=secrets.token_urlsafe(48)))
@@ -135,3 +142,26 @@ async def test_oauth():
             await s.initialize()
             assert (await s.call_tool("view_cart", {})).structuredContent["ok"]
             assert not (await s.call_tool("track_order", {})).structuredContent["ok"]
+
+
+@pytest.mark.asyncio
+async def test_registration_identity():
+    # Registration JWTs are client identifiers, never bearer access tokens.
+    provider = Provider()
+    meta = dict(
+        redirect_uris=["http://127.0.0.1:8891/callback"],
+        token_endpoint_auth_method="none",
+        scope="menu:read",
+    )
+    claims = dict(meta=meta, aud="twiggy-registration")
+    cid = jwt.encode(claims, secret, algorithm="HS256")
+    assert await provider.get_client(cid)
+    for payload, key in [
+        (claims, secrets.token_urlsafe(48)),
+        (dict(claims, aud="unrelated"), secret),
+        (dict(claims, exp=1), secret),
+    ]:
+        assert await provider.get_client(jwt.encode(payload, key, algorithm="HS256")) is None
+    async with httpx.AsyncClient(base_url=base, trust_env=False) as c:
+        denied = await c.post("/mcp", headers=auth(cid))
+        assert denied.status_code == 401 and "invalid_token" in denied.headers["www-authenticate"]

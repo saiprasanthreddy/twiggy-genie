@@ -247,10 +247,29 @@ async def connect(ticket: str):
             "orders:read": "Read your order history and tracking",
             "orders:write": "Place confirmed orders and cancel eligible orders",
         }
+        missing = set(data.get("missing", []))
+        if missing:
+            note(
+                "Recent requests needed "
+                + ", ".join(sorted(missing))
+                + ". Signing in again alone will not unlock them."
+            )
+            if missing.difference(data["available"]):
+                note(
+                    "Some permissions are unavailable. Deny and recreate the connection with the required scopes."
+                )
         choices = {
             scope: ui.checkbox(f"{descriptions[scope]} ({scope})", value=scope in data["scopes"])
             for scope in data["available"]
         }
+        shopping = {"cart:read", "cart:write", "orders:read"}
+        if shopping <= choices.keys():
+
+            def select_shopping():
+                for scope in shopping:
+                    choices[scope].value = True
+
+            button("Select cart and order tracking", select_shopping, flat=True)
         if set(choices) != set(descriptions):
             note(
                 "Only permissions requested by this client are available. Reconnect with the required scopes to request more."
@@ -259,10 +278,22 @@ async def connect(ticket: str):
             "Cart and order access can reveal your delivery address. Write access permits changes, orders and cancellations."
         )
 
+        keep_limited = None
+        if missing:
+            keep_limited = ui.checkbox("Continue even if recent requests will remain blocked")
+
         async def decide(choice):
             chosen = [scope for scope, box in choices.items() if box.value]
             if choice == "allow" and not chosen:
                 ui.notify("Choose at least one permission or deny access.")
+                return
+            if (
+                choice == "allow"
+                and missing.difference(chosen)
+                and keep_limited
+                and not keep_limited.value
+            ):
+                ui.notify("Select the missing permissions or confirm limited access.")
                 return
             result = await api(
                 "consent/" + ticket + "/" + choice, {"scopes": chosen} if choice == "allow" else {}

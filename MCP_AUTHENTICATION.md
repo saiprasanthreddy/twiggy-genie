@@ -10,6 +10,6 @@ restaurants:read permits search with dish details. menu:read permits menu retrie
 
 Reconnect the app and check the permissions in the Twiggy consent screen. A client registering without a scope can request all six permissions. If authorization also omits scopes, only the two catalogue permissions start checked. Explicit registration and authorization lists remain upper bounds. Approval can narrow them. No existing token gains access. Restricted clients may need fresh registration. For personal tokens use Account → AI integrations to regenerate with selected access.
 
-Missing grants produce a tool error with an OAuth challenge. Invalid credentials receive HTTP 401. Clients may require manual reconnection. Use Account → Profile → Save preferences to change personal settings. MCP credentials cannot edit that profile. Review allergens separately.
+The first missing scope produces a tool error with an OAuth challenge. For ten minutes after that challenge, a retry lacking the same scope returns a permission error without reopening authentication. The consent page flags recently blocked permissions. Use Select cart and order tracking, review the checkboxes and choose Allow access. Placement and cancellation still need orders:write and explicit confirmation. Invalid credentials receive HTTP 401. Clients may require manual reconnection. Use Account → Profile → Save preferences to change personal settings. MCP credentials cannot edit that profile. Review allergens separately.
 
 See the [MCP release report](MCP_RELEASE_REPORT.md).

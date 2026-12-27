@@ -41,9 +41,18 @@ async def new_user(c, **kwargs):
     return auth((await c.post("/api/eval/token", json=body)).raise_for_status().json()["token"])
 
 
-async def authorize(c, owner, selected, requested=None, invalid=False):
-    uri = "http://127.0.0.1:8891/callback"
-    client = (
+async def authorize(
+    c,
+    owner,
+    selected,
+    requested=None,
+    invalid=False,
+    *,
+    registration=None,
+    expected_missing=None,
+    uri="http://127.0.0.1:8891/callback",
+):
+    client = registration or (
         (await c.post("/register", json={"redirect_uris": [uri], "token_endpoint_auth_method": "none"}))
         .raise_for_status()
         .json()
@@ -68,13 +77,18 @@ async def authorize(c, owner, selected, requested=None, invalid=False):
     key = parse_qs(urlsplit(r.headers["location"]).query)["ticket"][0]
     path = "/api/consent/" + key
     info = (await c.get(path, headers=owner)).raise_for_status().json()
+    if expected_missing is not None:
+        assert set(info["missing"]) == set(expected_missing)
     assert set(info["available"]) == set(requested or scopes)
     assert set(info["scopes"]) == set(requested or default)
     result = await c.post(path + "/allow", headers=owner, json={"scopes": selected} if selected else {})
     if invalid:
         assert result.status_code == 400
         return
-    code = parse_qs(urlsplit(result.raise_for_status().json()["url"]).query)["code"][0]
+    redirect = urlsplit(result.raise_for_status().json()["url"])
+    assert redirect._replace(query="").geturl() == uri
+    assert parse_qs(redirect.query)["state"] == ["release"]
+    code = parse_qs(redirect.query)["code"][0]
     response = await c.post(
         "/token",
         data=dict(
@@ -128,6 +142,9 @@ async def test_oauth_step_up():
                     else:
                         r = await session.call_tool(name, args)
                         assert r.isError and not r.structuredContent["ok"]
+                        if token == promoted or name == "cancel_order":
+                            assert "mcp/www_authenticate" not in (r.meta or {})
+                            continue
                         challenge = r.meta["mcp/www_authenticate"][0]
                         assert "insufficient_scope" in challenge and permissions[name] in challenge
 
@@ -271,3 +288,71 @@ async def test_full_oauth_checkout():
         owner = await new_user(c)
         token = await authorize(c, owner, scopes)
         await exercise(base, c, owner, token, True)
+
+
+async def retry_flow(c, owner, uri):
+    resource = base + "/mcp"
+    challenge = await c.post("/mcp")
+    assert challenge.status_code == 401
+    path = "/.well-known/oauth-protected-resource"
+    assert base + path + "/mcp" in challenge.headers["www-authenticate"]
+    metadata = (await c.get(path + "/mcp")).raise_for_status().json()
+    assert metadata == (await c.get(path)).raise_for_status().json()
+    assert metadata["resource"] == resource
+    issuer = (await c.get("/.well-known/oauth-authorization-server")).raise_for_status().json()
+    assert metadata["authorization_servers"] == [issuer["issuer"]]
+    assert issuer["issuer"].rstrip("/") == base
+    assert set(metadata["scopes_supported"]) == set(issuer["scopes_supported"]) == set(scopes)
+    for field, endpoint in [
+        ("authorization", "authorize"),
+        ("registration", "register"),
+        ("token", "token"),
+    ]:
+        assert issuer[field + "_endpoint"] == base + "/" + endpoint
+    registration = (
+        (await c.post("/register", json=dict(redirect_uris=[uri], token_endpoint_auth_method="none")))
+        .raise_for_status()
+        .json()
+    )
+
+    async def consent(chosen, missing):
+        return await authorize(
+            c, owner, chosen, uri=uri, registration=registration, expected_missing=missing
+        )
+
+    initial = await consent(None, [])
+    required = {"cart:read", "cart:write", "orders:read"}
+    async with connect(base, initial) as session:
+        dish = (await call(session, "search_restaurants", limit=1))["items"][0]["id"]
+        calls = [("view_cart", {}), ("add_to_cart", dict(dish_id=dish)), ("track_order", {})]
+        for name, args in calls:
+            denied = await session.call_tool(name, args)
+            assert denied.isError and permissions[name] in denied.meta["mcp/www_authenticate"][0]
+
+    narrow = await consent(None, required)
+    assert narrow != initial
+    async with connect(base, narrow) as session:
+        for name, args in [*calls, ("preview_order", {})]:
+            denied = await session.call_tool(name, args)
+            assert denied.isError and "mcp/www_authenticate" not in (denied.meta or {})
+            assert permissions[name] in denied.structuredContent["message"]
+    token = await consent([*default, *required], required)
+    async with connect(base, token) as session:
+        assert not (await call(session, "view_cart"))["items"]
+        await call(session, "add_to_cart", dish_id=dish)
+    async with connect(base, token) as session:
+        assert (await call(session, "view_cart"))["items"][0]["id"] == dish
+        preview = await call(session, "preview_order")
+        assert not (await call(session, "track_order"))["orders"]
+        denied = await session.call_tool("place_order", dict(confirmation_id=preview["confirmation_id"]))
+        assert denied.isError and "orders:write" in denied.structuredContent["message"]
+        await call(session, "add_to_cart", operation="clear")
+    async with connect(base, initial) as session:
+        assert (await session.call_tool("view_cart", {})).isError
+    print("PASS discovery, callback, unchanged grant retry stop, approved retry and session persistence")
+
+
+@pytest.mark.asyncio
+async def test_oauth_retry():
+    async with httpx.AsyncClient(base_url=base, trust_env=False, timeout=30) as c:
+        await retry_flow(c, await new_user(c), "http://127.0.0.1:8891/callback")
