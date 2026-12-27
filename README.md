@@ -1,85 +1,205 @@
+<div align="center">
+
 # Twiggy Genie
 
-[Release audit](DEPLOYMENT_READINESS.md) · [Live traces](evaluations/live/marketplace.json) · [Marketplace](https://twiggy-genie-imdd.onrender.com/genie) · [Full chat](https://twiggy-genie-imdd.onrender.com/chat) · [Connect MCP](MCP_CONNECTION_GUIDE.md) · [AI results](AI_ACCURACY_REPORT.md) · [QA evidence](QA_TEST_REPORT.md) · [Artwork](IMAGE_COVERAGE.md)
+**From “What can I eat?” to a confirmed order, in one conversation.**
 
-![Marketplace](docs/market.png)
+AccioJob India AI Open 2026 · Round 2 · AI Engineer
 
-Signup has two steps. Confirm delivery and safety preferences before browsing. Set persistent allergies in Profile. The catalogue uses original representative illustrations. Open Genie while browsing or choose Ask Genie for full chat. The server migration is now 005. Run python scripts/check.py tests/market.py tests/browser.py tests/dictation.py for local browser checks.
+[**Try the live app**](https://twiggy-genie-imdd.onrender.com/) · [Architecture](ARCHITECTURE.md) · [Interactive API](https://twiggy-genie-imdd.onrender.com/docs) · [Evaluation results](#evaluation-results)
 
-[Open the demo](https://twiggy-genie-imdd.onrender.com) · [API docs](https://twiggy-genie-imdd.onrender.com/docs) · [Readiness](https://twiggy-genie-imdd.onrender.com/health/ready) · [CI](https://github.com/saiprasanthreddy/twiggy-genie/actions)
+</div>
 
-Render Free may take a minute to wake up. Gemini proposes search filters, with Groq and rule-based fallbacks. Checkout uses deterministic tools. English dictation runs locally. Sent searches can go to hosted providers. Use fictional details.
+> “Find me a vegetarian dinner under ₹500. No peanuts. Which option has the best rating?”
 
-**Try the public app** — Choose Start ordering, create a unique test account with a sample address and a new password of at least eight characters, and ask for a dish. No shared login is needed.
+A diner should be able to ask that once, compare dishes, then say “add the second one” without repeating the constraints. Twiggy Genie keeps the displayed results, checks the selected dish against the official catalogue and shows the total before asking for confirmation.
 
-**Remote MCP** — POST a profile to `https://twiggy-genie-imdd.onrender.com/api/eval/token` and use that bearer token with Streamable HTTP at `https://twiggy-genie-imdd.onrender.com/mcp`. For the PowerShell example below, set `$base` to `https://twiggy-genie-imdd.onrender.com`.
+![Twiggy Genie marketplace with meal shortcuts, cuisine filters and recommendations](docs/market.png)
 
-A Python food-ordering simulator for six Indian cities. Ask for a meal in chat, browse menus, review the final price and track an order. An external assistant can use the same commerce service over MCP. No real deliveries or payments.
+| 6 cities | 120 restaurants | 3,000 dishes | 8 MCP tools |
+| --- | --- | --- | --- |
+| Bengaluru, Chennai, Delhi, Hyderabad, Mumbai and Pune | Original restaurant IDs and availability | 25 dishes per restaurant | One ordering workflow for the website and external assistants |
 
-[Live evaluation report · 39/40, 2 simulated follow-ups, 0 detected violations](evaluations/live/README.md) · [All 40 traces](evaluations/live/official.json) · [CSV](evaluations/live/official.csv)
+**Simulation only.** No money changes hands and no food is dispatched. Images are representative illustrations. Dietary filters use listed allergens and cannot establish cross-contact safety.
 
-![Landing](docs/welcome.png)
+[Try it](#try-it-in-two-minutes) · [Feature status](#feature-status) · [Local setup](#local-setup) · [Evaluator access](#evaluator-access) · [MCP tools](#mcp-tools) · [Tests](#tests) · [AI usage log](#ai-usage-log)
 
-## Neon configuration
-This Desktop installation uses Neon production for both the running app and Start.cmd. Docker and Start.cmd use the same port, so run only one. The ignored .env contains TWIGGY_DATABASE_URL (pooled), TWIGGY_DIRECT_URL (direct for Alembic) and TWIGGY_COMPOSE_URL (Compose override). Never share those values. For a clean checkout the example still defaults to local storage.
+## Try it in two minutes
 
-Start the configured Neon web service with `docker compose -p twiggygenie up -d --no-deps --wait web`. Visit /health/ready to check the database. Close active chat tabs when idle to stop order polling. Use scripts/check.py for isolated tests. Running integration tests against the live address writes production data.
+1. Open the [live demo](https://twiggy-genie-imdd.onrender.com/) and choose **Start ordering**. Render Free can take a minute to wake up. [Check readiness](https://twiggy-genie-imdd.onrender.com/health/ready) if needed.
+2. **Test login** — Create a new account with a unique test email, a new password of at least eight characters and a fictional delivery address. Choose Bengaluru and finish signup. Sign in again with the same credentials. Each reviewer gets an independent cart. No shared password is required.
+3. Open **Ask Genie** and try the conversation below. Use **Account → Profile** for persistent restrictions. Saving a new profile clears the current cart.
 
-## Run on this Windows computer
-The verified Docker setup runs at http://127.0.0.1:8000. Restart it with `docker compose -p twiggygenie up -d --build --wait`. To use the native Python launcher, first stop Docker services with `docker compose -p twiggygenie stop`, then double-click **Start.cmd** inside this folder. Wait for startup and visit http://127.0.0.1:8000. The prepared environment is local to this folder. Choose Start ordering and create a test account with a sample address, a new password of at least eight characters, Bengaluru, veg and peanut. Use Sign in on later visits. No shared password is required. Press Ctrl+C to stop the service.
+| Say this | What to look for |
+| --- | --- |
+| “Show my top three vegetarian dishes under ₹500, no peanuts.” | Eligible dishes ranked by dish rating, with prices and restaurant names. |
+| “Add the second one.” | If two or more results appeared, compare the cart entry with the second card. |
+| “Show my cart.” | Quantity, total in rupees and estimated delivery time. |
+| “Place my order.” | Review the preview. The order needs your explicit confirmation. |
+| “Track my order.” | After confirmation, follow the simulated timeline in chat or **Orders**. |
 
-Try “Order something spicy under ₹300 within 30 minutes. I am vegetarian and allergic to peanuts.” Inspect the preview, then use Confirm order or reply yes. Try “Find vegetarian dosa”, then “Make it two”. A higher total may be blocked. Check Orders for cancellation before preparation.
+**Try a failure case.** Request an item below the cheapest eligible price. Check that the assistant asks before changing the budget. To test stale confirmation, edit the cart after previewing and request checkout again.
 
-![Ordering screen](docs/chat.png)
-[Order tracking](docs/orders.png) · [Mobile explorer](docs/mobile.png)
+| Browse a menu | Ask Genie while browsing |
+| --- | --- |
+| ![Menu and dish filters](docs/menu.png) | ![Genie alongside the marketplace](docs/assistant.png) |
 
-## Voice input
-Click the microphone, allow access and wait for Listening. Speak in English. Click Stop, edit the text and send manually. The speech model runs on your device. See [voice instructions](FEATURES.md).
+## Feature status
 
-## Clean installation
-Python 3.12, pip, current Chrome for browser tests. Windows PowerShell from the repository root on a fresh checkout
+| Area | Status | Behaviour and boundaries |
+| --- | --- | --- |
+| Search and comparison | Available | Meal suggestions, restaurant and dish ratings, price, value, spice and ETA. City and profile constraints apply. |
+| Conversation | Available | English and common Hinglish requests, follow-up references and alternatives. Ambiguous wording can require clarification. |
+| Voice | Available in supported browsers | Allow microphone access, speak English, stop, review and send. Vosk runs locally after the model loads. Optional Gemini speech playback requires a key. |
+| Cart and checkout | Available | One restaurant per cart. Add, replace, change quantity, remove or clear. A preview lasts five minutes. Above ₹2,000 a second approval is required. |
+| Orders and groups | Available | Track orders and cancel before preparation. Group members share selections and the host reviews checkout. |
+| External assistants | Available | Streamable HTTP with bearer or OAuth access. Permissions are per account. |
+| Payment and delivery | Simulated | Total equals the sum of unit prices × quantities. No tax, delivery charge, payment gateway or courier integration. |
+
+## How it works
+
+The Python interface sends a request to a LangGraph workflow. A model can propose search filters. Python validates them, queries the catalogue and decides whether a cart change is permitted. FastAPI and FastMCP use the same checkout code. [Follow one request through the system →](ARCHITECTURE.md)
+
+| Where to look | Responsibility |
+| --- | --- |
+| [app/web.py](app/web.py) · [app/main.py](app/main.py) | NiceGUI storefront, FastAPI routes and sessions |
+| [app/agent.py](app/agent.py) · [app/context.py](app/context.py) | LangGraph, search planning and conversation memory |
+| [app/server.py](app/server.py) · [app/access.py](app/access.py) | MCP tools, OAuth and permission checks |
+| [app/commerce.py](app/commerce.py) · [app/groups.py](app/groups.py) | Catalogue rules, cart transactions, orders and group checkout |
+| [app/db.py](app/db.py) · [alembic/versions](alembic/versions) | SQLAlchemy schema, catalogue verification and migrations |
+| [Official dataset](datasets/twiggy_genie_v1/) · [Tests](tests/) · [Evaluations](evaluations/) | Source records, automated checks and reproducible measurements |
+
+## Local setup
+
+Use **Python 3.12**, Git and pip. Run commands from a fresh clone. SQLite works without Neon or AI credentials. Chrome is needed only for browser tests. For an existing installation, keep your current `.env`.
+
+```bash
+git clone https://github.com/saiprasanthreddy/twiggy-genie.git
+cd twiggy-genie
+```
+
+**Windows PowerShell**
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-python -m alembic upgrade head
-python -m app.db
-python -m uvicorn app.main:app --port 8000
 ```
 
-Linux
+**Linux or macOS**
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
+```
+
+**On either platform**, apply migrations, seed and verify the official records, then start the application.
+
+```bash
 python -m alembic upgrade head
 python -m app.db
-python -m uvicorn app.main:app --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Default development storage is SQLite. Production requires PostgreSQL. Set TWIGGY_DATABASE_URL before migration. For local Docker set POSTGRES_PASSWORD and JWT_SECRET in .env and run docker compose up --build. See [deployment](DEPLOYMENT.md). Set GEMINI_API_KEY and a supported GEMINI_MODEL for hosted planning. Optional GROQ_API_KEY enables fallback. Without credentials the LangGraph workflow uses deterministic parsing. Model use can incur charges. Never commit secrets.
+Open [the storefront](http://127.0.0.1:8000/) or [Swagger UI](http://127.0.0.1:8000/docs). [Readiness](http://127.0.0.1:8000/health/ready) should return `{"ready":true}`. On repeat runs, zero new rows is expected.
 
-## Evaluation access
-POST /api/eval/token creates a new isolated profile each time. No login or evaluator secret. The response is {"token":"generated_bearer_token"}. In PowerShell
+### Configuration
+
+Edit the root `.env` copied from [`.env.example`](.env.example). Never commit it. Restart after changes.
+
+| Variable | When to set it |
+| --- | --- |
+| `ENV`, `PORT`, `PUBLIC_HOST` | Keep development defaults locally. Match the Uvicorn port. In production set `ENV=production` and the public hostname without a scheme. Render can supply the hostname. |
+| `JWT_SECRET` | Use a stable random secret of at least 32 characters in production. A blank local value invalidates sessions on restart. |
+| `TWIGGY_DATABASE_URL` | Defaults to `sqlite+aiosqlite:///twiggy.db`. Use the pooled PostgreSQL URL for Neon. |
+| `TWIGGY_DIRECT_URL` | Matching direct PostgreSQL connection for migrations. Leave empty for SQLite. |
+| `POSTGRES_PASSWORD`, `TWIGGY_COMPOSE_URL` | The password is required by Compose. Leave the optional URL unset to use its local PostgreSQL service. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional primary planner. `GEMINI_TTS_MODEL` controls optional voice playback. |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Optional fallback planner. With neither key, local rules still work. Hosted requests may incur provider charges. |
+| `SPEED_KMH` | Estimated travel speed, default 22. |
+
+<details>
+<summary><strong>Docker and Render deployment</strong></summary>
+
+For local PostgreSQL, install Docker with Compose, copy the example environment file and set distinct random values for `POSTGRES_PASSWORD` and `JWT_SECRET`. Use URL-safe values. Leave port 8000 free.
+
+```bash
+docker compose up --build -d --wait
+docker compose logs web
+docker compose down
+```
+
+The [Compose file](docker-compose.yml) uses PostgreSQL 16 and a persistent volume. The [Dockerfile](Dockerfile) runs Alembic before the server starts. Startup seeds missing catalogue rows and verifies integrity.
+
+For a separate Render deployment, connect your fork using [render.yaml](render.yaml), configure the two matching Neon URLs as secrets and optionally add model keys. Use one worker. Deploy the desired commit manually and check `/health/live` and `/health/ready`. The supplied blueprint disables automatic deployment.
+
+</details>
+
+## Evaluator access
+
+**No signup or private key is needed.** Each `POST /api/eval/token` creates a fresh simulator account with the supplied profile. Reuse the returned bearer for every step of the same session. The following PowerShell example works against the live app. For a local run, change `$base` to `http://127.0.0.1:8000`.
 
 ```powershell
-$base = 'http://127.0.0.1:8000'
-$body = '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
-$session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType application/json -Body $body
-$headers = @{Authorization="Bearer $($session.token)"}
-Invoke-RestMethod -Method Post -Uri "$base/api/search_restaurants" -Headers $headers -ContentType application/json -Body '{"max_minutes":30,"min_spice":3}'
+$base = 'https://twiggy-genie-imdd.onrender.com'
+$profile = '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
+$session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $profile
+$headers = @{Authorization = "Bearer $($session.token)"}
+$result = Invoke-RestMethod -Method Post -Uri "$base/api/search_restaurants" -Headers $headers -ContentType 'application/json' -Body '{"sort":"rating","limit":3}'
+$result.data.items
 ```
 
-Set the assistant transport to Streamable HTTP at http://127.0.0.1:8000/mcp and send that Bearer token. Tools are search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order and cancel_order. See [MCP](MCP_GUIDE.md), [API](API_REFERENCE.md) and /docs.
+The token response has the shape `{"token":"<bearer>"}`. Treat the token like a password. Use `POST /api/chat` with `{"text":"Show my cart"}` for a conversational turn. [Interactive API reference](https://twiggy-genie-imdd.onrender.com/docs) lists the request schemas.
 
-## How it works
-NiceGUI → LangGraph → Python MCP SDK → FastMCP → SQLAlchemy. FastAPI uses the same rules. One restaurant per cart, integer rupees and no added fees. ETA uses maximum prep plus straight-line travel at 22 km/h by default. An address without coordinates uses the restaurant centroid for the city. Availability follows is_open. No cross-contact guarantees. Replacing a profile clears the cart. Confirmation expires in five minutes. Above ₹2,000 a second approval is required.
+## MCP tools
 
-app/ contains the service, agent and UI. alembic/ holds migrations. datasets/twiggy_genie_v1/ contains the official files. tests/ covers HTTP, SDK and browser flows. scripts/check.py runs an isolated demo. evaluations/ contains scenarios and measured exports. The universal lock in requirements.txt was compiled from requirements.in.
+**Server** · `https://twiggy-genie-imdd.onrender.com/mcp` · Streamable HTTP
 
-## Verification and limits
-[Evaluation report](EVALUATION_REPORT.md) — local rules and real MCP, 39/40 official and 54/54 additional contract checks, including alternative suggestions and one simulated follow-up. One request is infeasible. See [group ordering, speech and evaluation details](FEATURES.md) and [credential setup](CREDENTIALS.md). Those local numbers exclude hosted inference. See [testing](TESTING.md), [status and audit](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md), [security](SECURITY.md), [AI usage](AI_USAGE.md) and [interview guide](INTERVIEW_PREPARATION.md).
+In an OAuth client, connect to the server, sign in and choose **Allow full ordering access** or select individual permissions. An older catalogue-only connection may need fresh registration. For an SDK evaluator, use `Authorization: Bearer <token>` with the token above. Each tool also has an equivalent `POST /api/{tool_name}` route.
+
+| Exact tool name | OAuth permission | What it does |
+| --- | --- | --- |
+| `search_restaurants` | `restaurants:read` | Search and rank eligible dishes with restaurant details |
+| `get_menu` | `menu:read` | Browse a restaurant by its original `restaurant_id` |
+| `add_to_cart` | `cart:write` | Add, set quantity, replace, remove or clear |
+| `view_cart` | `cart:read` | Inspect lines, revision, total and delivery details |
+| `preview_order` | `cart:read` | Return a short-lived `confirmation_id` and exact checkout summary |
+| `place_order` | `orders:write` | Consume the preview after explicit approval |
+| `track_order` | `orders:read` | Retrieve an order by ID or list history |
+| `cancel_order` | `orders:write` | Cancel an eligible order on explicit request |
+
+## Evaluation results
+
+| Evidence | Result | What was measured |
+| --- | --- | --- |
+| [Supplied intents](datasets/twiggy_genie_v1/intents.json) | **39/40** | Local run on 27 December 2026 with hosted models disabled. All 40 attempted, zero detected contract violations. |
+| [Additional scenarios](evaluations/run.py) | **54/54** | Separate checks for constraints, responses and cart behaviour. |
+| [Recorded live run](evaluations/live/README.md) | **39/40** | Earlier Render run with Gemini, Groq and rules. 37 passed without scripted choices. Cases 15 and 29 used a simulated alternative selection. |
+| [Automated suite](tests/) | **111 passed** | Local regression suite, including account isolation, scope enforcement and checkout replay. |
+| [MCP integration](tests/test_mcp_release.py) | **8/8 tools** | Live isolated simulator account, including placement and cancellation. |
+
+**Why case 34 failed.** The request capped dessert at ₹150. The cheapest eligible option cost ₹184. Genie kept the cap and asked whether to change it. The checker counted the request as unfulfilled. These are project self-evaluations, not organizer scores. They measure specific contracts and do not establish accuracy for every possible prompt.
+
+## Tests
+
+Run from the activated environment. Each command starts an isolated SQLite service with model keys disabled. The evaluation writes new local reports and result files.
+
+```bash
+python scripts/check.py "-m pytest -q" tests/smoke.py
+python scripts/check.py "-m evaluations.run"
+python scripts/check.py tests/market.py tests/browser.py
+```
+
+The last command needs Chrome. [Recorded live JSON](evaluations/live/official.json) and [CSV](evaluations/live/official.csv) remain separate from local results.
+
+## AI usage log
+
+| Stage | AI involvement | How the work was checked |
+| --- | --- | --- |
+| Design and implementation | OpenAI Codex interpreted the brief, designed the architecture and generated substantial portions of the Python code, tests, UI, illustrations and deployment configuration. | Checked against the official dataset, REST schemas and eight MCP tool names. |
+| Debugging and release | Codex investigated recommendation variety, conversation references, cart conflicts and OAuth retries. It revised code, ran tests, assisted deployment and prepared these documents. | Browser journeys, simulated orders, rejected requests and recorded evaluation traces. |
+| During use | Gemini and Groq can propose search filters. Optional Gemini playback synthesizes speech. Local rules handle requests without keys. | Python validates tool inputs, prices, profile limits and checkout state. English microphone audio stays in the browser. Sent text may reach configured providers. |
+
+Use fictional test details. Third-party dictation components and their licenses are listed in [the voice asset notice](app/voice_assets/NOTICE.txt).
