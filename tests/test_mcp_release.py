@@ -147,6 +147,7 @@ async def test_oauth_step_up():
                             continue
                         challenge = r.meta["mcp/www_authenticate"][0]
                         assert "insufficient_scope" in challenge and permissions[name] in challenge
+                        assert f'scope="{" ".join(scopes)}"' in challenge
 
 
 @pytest.mark.asyncio
@@ -286,7 +287,7 @@ async def exercise(url, c, owner, token, expire=False):
 async def test_full_oauth_checkout():
     async with httpx.AsyncClient(base_url=base, trust_env=False, timeout=30) as c:
         owner = await new_user(c)
-        token = await authorize(c, owner, scopes)
+        token = await authorize(c, owner, scopes, requested=scopes)
         await exercise(base, c, owner, token, True)
 
 
@@ -294,6 +295,7 @@ async def retry_flow(c, owner, uri):
     resource = base + "/mcp"
     challenge = await c.post("/mcp")
     assert challenge.status_code == 401
+    assert f'scope="{" ".join(scopes)}"' in challenge.headers["www-authenticate"]
     path = "/.well-known/oauth-protected-resource"
     assert base + path + "/mcp" in challenge.headers["www-authenticate"]
     metadata = (await c.get(path + "/mcp")).raise_for_status().json()

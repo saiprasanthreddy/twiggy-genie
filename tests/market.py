@@ -80,6 +80,7 @@ with sync_playwright() as pw:
     page.locator(".venue").first.wait_for()
     page.get_by_label("Account", exact=True).click()
     click("AI integrations")
+    click("Select all ordering permissions")
     click("Generate access token")
     page.get_by_text("Save this token now", exact=True).wait_for()
     click("Done")
@@ -162,7 +163,45 @@ with sync_playwright() as pw:
         "cart:write",
         "orders:read",
     }
-    print("OAuth checkbox consent and retry passed")
+    page.goto(consent_url)
+    click("Allow full ordering access")
+    page.wait_for_url(callback + "*")
+    code = parse_qs(urlsplit(page.url).query)["code"][0]
+    full = page.request.post(
+        base + "/token",
+        form=dict(**params, grant_type="authorization_code", code_verifier=verifier, code=code),
+    ).json()
+    assert set(full["scope"].split()) == {
+        "restaurants:read",
+        "menu:read",
+        "cart:read",
+        "cart:write",
+        "orders:read",
+        "orders:write",
+    }
+    for name in ("view_cart", "track_order"):
+        result = page.request.post(
+            base + "/mcp",
+            headers={
+                "Authorization": "Bearer " + full["access_token"],
+                "Accept": "application/json, text/event-stream",
+            },
+            data={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": {}},
+            },
+        )
+        assert result.json()["result"]["structuredContent"]["ok"]
+    page.goto(consent_url + "&scope=menu%3Aread")
+    page.get_by_text("Authorize AI access?", exact=True).wait_for()
+    assert page.get_by_role("checkbox").filter(has_text="menu:read").count() == 1
+    assert page.get_by_text("Allow full ordering access", exact=True).count() == 0
+    click("Deny")
+    page.wait_for_url(callback + "*")
+    assert parse_qs(urlsplit(page.url).query)["error"] == ["access_denied"]
+    print("OAuth limited consent, full ordering, restricted request and retry passed")
     assert not errors, errors
     print("Storefront, menu, quantity, assistant, login and session passed")
     browser.close()

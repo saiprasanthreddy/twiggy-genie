@@ -40,6 +40,8 @@ permissions = dict(
     cancel_order="orders:write",
 )
 scopes = sorted(set(permissions.values()))
+# Advertise the complete ordering workflow. This is a request, never a grant.
+ordering_scope = " ".join(scopes)
 default = ["restaurants:read", "menu:read"]
 active: ContextVar[frozenset | None] = ContextVar("scopes", default=None)
 

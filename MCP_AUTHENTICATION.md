@@ -6,6 +6,14 @@ Personal access uses opaque, revocable, MCP-only bearer tokens with a 24-hour li
 
 restaurants:read permits search with dish details. menu:read permits menu retrieval. cart:read includes delivery address and preview. cart:write can alter the cart and see its result. orders:read includes order history. orders:write permits confirmation and cancellation. Grant write permissions only to trusted clients. External clients are responsible for obtaining human consent. The service enforces owner, expiry, cart matching, single use, high-value flag and commerce rules. Tool history contains tool, status and timing. Do not enable request body or credential logging.
 
+## Ordering entirely from ChatGPT
+
+Connect or reconnect Twiggy Genie at https://twiggy-genie-imdd.onrender.com/mcp and choose **Allow full ordering access**. Only approve your own request. The server asks for the six ordering permissions at connection and when a scope is missing. This explicit choice grants all eight commerce tools for one hour on your own account. There is no need to open the website to select dishes, edit the cart, review checkout, confirm, track or cancel during that grant.
+
+Full access includes the delivery address and order history. It does not change saved allergies or grant account administration. Always review the current preview in chat and confirm placement. Above INR 2,000 confirm twice. Cancel an eligible order only on explicit request. The simulator does not take payment or arrange real deliveries.
+
+If the button is missing, check the permissions the client requested. A client restricted to catalogue access must request the full list or be registered again. Disconnecting and reconnecting may reuse an old registration. For clients that support custom headers, **Select all ordering permissions** in Account → AI integrations before generating a personal credential. Never paste tokens into chat.
+
 ## Choosing permissions
 
 Reconnect the app and check the permissions in the Twiggy consent screen. A client registering without a scope can request all six permissions. If authorization also omits scopes, only the two catalogue permissions start checked. Explicit registration and authorization lists remain upper bounds. Approval can narrow them. No existing token gains access. Restricted clients may need fresh registration. For personal tokens use Account → AI integrations to regenerate with selected access.

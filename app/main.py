@@ -124,7 +124,8 @@ async def guard(request, call_next):
                 uid = await authenticate(request)
         except HTTPException:
             challenge = (
-                f'Bearer resource_metadata="{access.origin}/.well-known/oauth-protected-resource/mcp"'
+                f'Bearer resource_metadata="{access.origin}/.well-known/oauth-protected-resource/mcp", '
+                f'scope="{access.ordering_scope}"'
             )
             if raw:
                 challenge += (

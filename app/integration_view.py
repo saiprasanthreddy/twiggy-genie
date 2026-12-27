@@ -37,6 +37,8 @@ async def settings(api, button, heading, note, reload_page):
             .props("outlined use-chips")
         )
 
+        button("Select all ordering permissions", lambda: options.set_value(scopes.copy()), flat=True)
+
         async def issue(key=None):
             if not options.value:
                 ui.notify("Select at least one permission.")

@@ -247,6 +247,15 @@ async def connect(ticket: str):
             "orders:read": "Read your order history and tracking",
             "orders:write": "Place confirmed orders and cancel eligible orders",
         }
+        full_access = set(data["available"]) == set(descriptions)
+        if full_access:
+            note(
+                "Full ordering access includes menus, cart changes, your delivery address, "
+                "order history, tracking, placement and cancellation. Confirm each order or "
+                "cancellation in chat. This simulator has no payments or real deliveries."
+            )
+            button("Allow full ordering access", lambda: decide("allow", full=True))
+            ui.label("Or choose individual permissions").classes("font-bold")
         missing = set(data.get("missing", []))
         if missing:
             note(
@@ -282,8 +291,12 @@ async def connect(ticket: str):
         if missing:
             keep_limited = ui.checkbox("Continue even if recent requests will remain blocked")
 
-        async def decide(choice):
-            chosen = [scope for scope, box in choices.items() if box.value]
+        async def decide(choice, *, full=False):
+            chosen = (
+                list(choices)
+                if full and full_access
+                else [scope for scope, box in choices.items() if box.value]
+            )
             if choice == "allow" and not chosen:
                 ui.notify("Choose at least one permission or deny access.")
                 return
@@ -301,7 +314,7 @@ async def connect(ticket: str):
             if result:
                 ui.navigate.to(result["url"])
 
-        button("Allow access", lambda: decide("allow"))
+        button("Allow access", lambda: decide("allow"), flat=full_access)
         button("Deny", lambda: decide("deny"), flat=True)
 
 

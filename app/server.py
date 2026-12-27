@@ -9,7 +9,7 @@ from mcp import types
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from .access import active, first_challenge, origin, permissions
+from .access import active, first_challenge, ordering_scope, origin, permissions
 from .commerce import Result, execute, tools
 
 identity: ContextVar[str] = ContextVar("identity")
@@ -29,17 +29,16 @@ class CommerceServer(FastMCP):
         granted = active.get()
         needed = permissions.get(name)
         if granted is not None and needed and needed not in granted:
-            required = " ".join(sorted(granted | {needed}))
             prompt = first_challenge(identity.get(), needed)
             message = (
                 f"Required scope: {needed}. Your current token lacks this permission. "
-                f"Reconnect Twiggy Genie and select {needed} before allowing access. "
+                f"Reconnect Twiggy Genie and choose Allow full ordering access or select {needed}. "
                 "If unavailable, register the connection again with this permission. "
                 "No action taken. Do not retry until permissions change."
             )
             challenge = (
                 f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/mcp", '
-                f'error="insufficient_scope", error_description="Missing {needed}", scope="{required}"'
+                f'error="insufficient_scope", error_description="Missing {needed}", scope="{ordering_scope}"'
             )
             return types.CallToolResult(
                 isError=True,
@@ -52,6 +51,13 @@ class CommerceServer(FastMCP):
 
 mcp = CommerceServer(
     "Twiggy Genie",
+    instructions=(
+        "Twiggy Genie simulates food orders. Search, show a menu, edit the cart, preview checkout, "
+        "place, track and cancel orders here. No payment or real delivery occurs. "
+        "Show the current preview and wait for explicit confirmation before placing an order. "
+        "Above INR 2000 obtain a second approval. Cancel only on explicit request. "
+        "Never treat OAuth approval as consent to place or cancel an order."
+    ),
     stateless_http=True,
     json_response=True,
     streamable_http_path="/mcp",
