@@ -46,6 +46,13 @@ async def load(uid, thread, p):
         ).one()
         if snap.expires < time.time():
             return h.version, last or {}, {}
+        history = await c.scalars(
+            select(snapshots.c.ids)
+            .where(scope(snapshots, uid, thread), snapshots.c.expires >= int(time.time()))
+            .order_by(snapshots.c.created_at.desc(), snapshots.c.version.desc())
+            .limit(5)
+        )
+        recent = list(dict.fromkeys(snap.ids + [key for batch in history for key in batch]))[:100]
         rule = combine(p, snap.filters)
         rows = {
             d["id"]: d
@@ -63,6 +70,7 @@ async def load(uid, thread, p):
             dict(
                 kind="suggest",
                 filters=snap.filters,
+                recent=recent,
                 data=dict(items=[rows[k] for k in snap.ids], quantity=snap.quantity, focus=h.focus),
             ),
         )

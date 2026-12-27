@@ -278,6 +278,9 @@ async def home():
             with ui.row().classes("w-full justify-between items-center"):
                 ui.label(d["name"]).classes("font-bold text-base")
                 ui.label("₹" + str(d["price"])).classes("font-bold")
+            if "distance_km" in d:
+                origin = "city centre" if p.get("lat") is None else "saved location"
+                note(f"About {d['distance_km']} km from {origin}")
             note(
                 f"{d['restaurant']} · Dish ★ {d['rating']} · Restaurant ★ {d['restaurant_rating']} · {d['eta']} min"
             )

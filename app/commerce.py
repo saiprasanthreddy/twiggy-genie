@@ -27,6 +27,7 @@ from .db import (
     venues,
 )
 from .ranking import ranked
+from .recommendations import Occasion, recommend, venue_picks
 
 Diet = Literal["veg", "jain", "nonveg", "eggetarian"]
 known = {"peanut", "tree_nut", "dairy", "soy", "gluten", "egg", "shellfish"}
@@ -86,6 +87,13 @@ class Profile(Constraints):
 
 
 class Search(Constraints):
+    occasion: Occasion | None = None
+    fresh_only: bool = False
+    preferred_families: list[str] = Field(default=[], max_length=12)
+    recent_ids: list[str] = Field(default=[], max_length=100)
+    favourite_ids: list[str] = Field(default=[], max_length=100)
+    proximity: Literal["nearby", "nearest"] | None = None
+    best_dish: bool = False
     min_dish_rating: float = Field(0, ge=0, le=5)
     max_dish_rating: float = Field(5, ge=0, le=5)
     max_rating: float = Field(5, ge=0, le=5)
@@ -167,10 +175,14 @@ def require(check, reason):
         raise Denied(reason)
 
 
-def travel(lat, lng, a, b):
+def distance_km(lat, lng, a, b):
     x, y, u, v = map(math.radians, (lat, lng, a, b))
     h = math.sin((x - u) / 2) ** 2 + math.cos(x) * math.cos(u) * math.sin((y - v) / 2) ** 2
-    return math.ceil(12742 * math.asin(math.sqrt(min(h, 1))) * 60 / float(os.getenv("SPEED_KMH", "22")))
+    return 12742 * math.asin(math.sqrt(min(h, 1)))
+
+
+def travel(lat, lng, a, b):
+    return math.ceil(distance_km(lat, lng, a, b) * 60 / float(os.getenv("SPEED_KMH", "22")))
 
 
 def combine(*rules):
@@ -318,7 +330,24 @@ async def discover(c, p, a):
         if not eligible_row(d, rule, a):
             continue
         hits.append(d)
-    hits = ranked(hits, a.sort)
+    if a.sort == "restaurant_rating" and (a.proximity or a.best_dish):
+        loc = center(p["city"]) if p["lat"] is None else (p["lat"], p["lng"])
+        distances = {d["restaurant_id"]: distance_km(loc[0], loc[1], d["lat"], d["lng"]) for d in hits}
+        hits = venue_picks(hits, a.proximity, a.best_dish, distances)
+        if a.proximity:
+            hits = [dict(d, distance_km=round(distances[d["restaurant_id"]], 2)) for d in hits]
+    elif a.occasion and a.sort == "rating":
+        hits = recommend(
+            hits, a.occasion, a.recent_ids, a.favourite_ids, a.preferred_families, a.fresh_only
+        )
+        if (
+            a.fresh_only
+            and not (a.query or a.cuisine)
+            and a.occasion in ("breakfast", "lunch", "dinner", "quick")
+        ):
+            hits = [d for d in hits if d["cuisine"].casefold() != "desserts"]
+    else:
+        hits = ranked(hits, a.sort)
     return Result(
         message=f"{len(hits)} matching dishes",
         data=dict(items=hits[a.offset : a.offset + a.limit], count=len(hits), filters=rule),

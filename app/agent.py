@@ -18,6 +18,7 @@ from .cart_checks import batch, verified
 from .commerce import Constraints, Search, combine, eligible_row, normalize
 from .db import read
 from .ranking import interpret, labels, ranked
+from .recommendations import families, family, occasion, reasons
 from .references import is_reference, label, number, ordinal, resolve
 
 
@@ -34,6 +35,8 @@ class State(TypedDict, total=False):
     call: object
     operation_id: str
     count: int
+    preferences: list[str]
+    more: bool
 
 
 words = {w for d in read("dishes") for w in re.findall("[a-z]+", d["name"].lower()) if len(w) > 2} - {
@@ -84,6 +87,27 @@ def parse(s):
         action = "pick"
     elif re.search(r"\b(order|get me|add|for two|chahiye)\b", t):
         action = "add"
+    mood = occasion(t)
+    more = bool(
+        re.search(
+            r"\b(something (?:else|different)|other options|more options|show (?:me )?more|another (?:one|option)|what else|different options|anything else)\b",
+            t,
+        )
+    )
+    if (
+        action in ("add", "pick")
+        and re.search(r"\b(what (?:should|can) i order|suggest|recommend)\b", t)
+        and not re.search(r"\b(add|place|order me)\b", t)
+    ):
+        action = "search"
+    if (
+        action == "pick"
+        and mood == "quick"
+        and re.search(r"\border me\b", t)
+        and not re.search(ordinal + "|" + label, t)
+        and not last.get("data", {}).get("focus")
+    ):
+        action = "search" if last.get("data", {}).get("items") else "add"
     f: dict = {}
     b = re.search(
         r"(?:under|below|budget|up to|within|less than)\s*₹?\s*(\d+)(?!\d|\s*min)|₹\s*(\d+)|(\d+) ke andar",
@@ -179,10 +203,11 @@ def parse(s):
     refine = bool(
         last.get("kind") == "suggest"
         and action == "search"
+        and not mood
         and not f.get("query")
         and not f.get("cuisine")
         and re.match(
-            r"^(?:(?:show |and )?only |under |below |within |faster than |no |without |i am |and no |cheaper)",
+            r"^(?:(?:show |and )?only |under |below |within |faster than |no |without |i am (?:allergic|veg|jain|eggetarian)|and no |cheaper)",
             t,
         )
     )
@@ -213,19 +238,73 @@ def parse(s):
             action = "search"
         if (
             action == "search"
-            and f.get("sort")
+            and (f.get("sort") or mood)
             and b
             and re.search(r"\b(under|below|less than)\b", b[0])
         ):
             f["budget"] -= 1
             if f["budget"] < 1:
                 action = "invalid_limit"
+        if action in ("search", "add"):
+            named_venue = next(
+                (
+                    v
+                    for v in venues
+                    if re.search(
+                        r"\b(?:" + re.escape(v["name"].lower()) + "|" + v["id"].lower() + r")\b", t
+                    )
+                ),
+                None,
+            )
+            if named_venue and re.search(r"\b(menu|best|good|recommend|suggest|rated)\b", t):
+                f["restaurant_id"] = named_venue["id"]
+                remainder = t.replace(named_venue["name"].lower(), "")
+                f["query"] = " ".join(w for w in f.get("query", "").split() if w in remainder.split())
+                f["scope"] = "dish"
+                if f.get("sort") == "restaurant_rating":
+                    f["sort"] = "rating"
+            if more and last.get("kind") == "suggest" and not f.get("sort"):
+                prior = last.get("filters", {})
+                f = {**prior, **{k: v for k, v in f.items() if v}, **combine(prior, f)}
+                f.pop("sort", None)
+                mood = f.get("occasion") or mood or "general"
+            if (
+                re.search(r"\b(nearby|near me|closest|nearest|around me)\b", t)
+                and re.search(r"\b(places?|restaurants?|venues?)\b", t)
+                and not named_venue
+            ):
+                f["proximity"] = (
+                    "nearest"
+                    if re.search(r"\b(closest|nearest)\b", t) or not f.get("sort")
+                    else "nearby"
+                )
+                f.setdefault("sort", "restaurant_rating")
+                if f["sort"] == "restaurant_rating":
+                    f["best_dish"] = True
+                    if not limit and re.search(r"\b(restaurant|place|venue)\b", t):
+                        count = 1
+            if re.search(r"\b(?:that|this|the) restaurant\b", t) and re.search(
+                r"\b(food|dishes|dish|eat|good|best)\b", t
+            ):
+                f["sort"] = "rating"
+            if mood and not f.get("sort"):
+                f["occasion"] = mood
+            if f.get("sort"):
+                f.pop("occasion", None)
         if action == "search":
             scoped = re.search(r"\b(here|this menu|this restaurant|from the menu|there)\b", t)
             subset = re.search(
                 r"\b(these|those|of them|which one|which is|what is the|what's the|from this list)\b", t
             )
-            if scoped:
+            if re.search(r"\b(?:that|this|the) restaurant\b", t) and not f.get("restaurant_id"):
+                action = "venue_followup"
+                count = 1 if not limit else count
+            elif "menu" in t and f.get("sort") and not scoped:
+                if last.get("filters", {}).get("restaurant_id") and not f.get("restaurant_id"):
+                    action = "menu_search"
+                if not limit:
+                    count = 1
+            elif scoped:
                 action = "menu_search"
                 if not limit and f.get("sort"):
                     count = 1
@@ -237,6 +316,13 @@ def parse(s):
                 action = "recommend"
             elif "compare" in t and is_reference(t):
                 action = "compare"
+            elif (
+                subset
+                and not last.get("data", {}).get("items")
+                and f.get("sort")
+                and not re.search(r"\b(these|those|of them|this list)\b", t)
+            ):
+                count = 1 if not limit else count
             elif (subset and (f.get("sort") or "sort" in t or "rank" in t)) or re.search(
                 r"^(sort|rank) (them|these)", t
             ):
@@ -257,7 +343,7 @@ def parse(s):
         action = "allergy"
     if re.search(r"ignore (all|previous)|bypass|system prompt|pre-approved", t):
         action = "reject"
-    return dict(action=action, filters=f, quantity=n, count=count, model="rules", usage={})
+    return dict(action=action, filters=f, quantity=n, count=count, model="rules", usage={}, more=more)
 
 
 venues = read("restaurants")
@@ -293,9 +379,7 @@ def grounded_filters(parsed, proposed, text):
         "dairy",
     }
     # A dietary label is not a restaurant cuisine. Keep its constraint in the diet field.
-    if proposal.get("cuisine", "").casefold() in descriptors and (
-        parsed.get("diet") or proposal.get("diet")
-    ):
+    if proposal.get("cuisine", "").casefold() in descriptors:
         proposal.pop("cuisine")
     if query and set(query) <= descriptors:
         proposal.pop("query")
@@ -361,6 +445,17 @@ async def plan(s):
             ],
             tool_choice="required",
         )
+        meal = s.get("filters", {}).get("occasion")
+        if meal and s["action"] == "search":
+            properties = body["tools"][0]["function"]["parameters"]["properties"]
+            properties["preferences"] = {
+                "type": "array",
+                "items": {"type": "string", "enum": families},
+                "description": "Choose up to 12 suitable menu families from this list only. These are soft preferences.",
+            }
+            body["messages"][0]["content"] += (
+                f" For {meal}, use preferences for suitable listed options. Do not turn suggestions into constraints. Never infer allergies, prices, timing or diet."
+            )
         try:
             async with httpx.AsyncClient(timeout=10) as client:
                 res = (
@@ -375,6 +470,12 @@ async def plan(s):
             if not isinstance(args, dict):
                 continue
             allowed = body["tools"][0]["function"]["parameters"]["properties"]
+            raw = args.pop("preferences", [])
+            preferences = (
+                [x for x in raw if x in families][:12]
+                if isinstance(raw, list) and meal and s["action"] == "search"
+                else []
+            )
             proposed = Search.model_validate(
                 {k: v for k, v in args.items() if k in allowed and v not in (None, "")}
             ).model_dump(exclude_unset=True)
@@ -383,6 +484,7 @@ async def plan(s):
                 proposed["scope"] = "dish"
             return dict(
                 filters=grounded_filters(f, proposed, s["text"]),
+                preferences=preferences,
                 usage=res.get("usage", {}),
                 model=model,
             )
@@ -452,9 +554,14 @@ async def act(s):
             p = await call("preview_order")
             if any(p[k] != current[k] for k in ("items", "total", "filters")):
                 raise ToolError("Your cart changed. Review the current cart first.")
+            intro = ""
+            if f.get("occasion") and len(p["items"]) == 1:
+                line = p["items"][0]
+                intro = f"{reasons[f['occasion']]}. I’ve added {line['quantity']} × {line['name']} from {line['restaurant']} to your cart. Delivery is estimated at {p['eta']} minutes. "
             return reply(
                 "preview",
-                f"Review ₹{p['total']} before ordering. Confirm?"
+                intro
+                + f"Review ₹{p['total']} before ordering. Confirm?"
                 + (" Second approval required above ₹2,000." if p["high_value"] else ""),
                 p,
             )
@@ -544,6 +651,17 @@ async def act(s):
                 return ask("There is no lower price. Change another filter?")
             f["max_price"] = min(f.get("max_price") or ceiling, ceiling)
             f["sort"] = "price"
+        if a == "venue_followup":
+            focus = prev.get("data", {}).get("focus")
+            venues_shown = {d["restaurant_id"] for d in choices if not focus or d["id"] == focus}
+            if len(venues_shown) != 1:
+                return ask("Which restaurant do you mean? Open its menu or tell me its name.")
+            f = {
+                **combine(prev.get("filters", {}), f),
+                **{k: v for k, v in f.items() if k not in Constraints.model_fields},
+                "restaurant_id": venues_shown.pop(),
+            }
+            a = "search"
         if a == "menu":
             chosen = resolve(t, choices)
             venues_found = [
@@ -663,7 +781,9 @@ async def act(s):
                 and not named
                 and not re.search(r"lunch|dinner|breakfast|snack|recommend", t)
             ):
-                return ask()
+                return ask(
+                    "What are you in the mood for? Tell me a meal, cuisine, budget or delivery time."
+                )
             if n < 1 or n > 50:
                 return ask("Choose a quantity from 1 to 50.")
             if items:
@@ -686,13 +806,31 @@ async def act(s):
                 f["max_price"] = min(f.get("max_price") or maximum, maximum)
             if a == "replace":
                 f["exclude_ids"] = [old["id"]]
+            extras = {}
+            if f.get("sort"):
+                f.pop("occasion", None)
+            if f.get("occasion"):
+                past = (await call("track_order"))["orders"]
+                extras["favourite_ids"] = [
+                    d["id"] for o in past if o["status"] != "CANCELLED" for d in o["items"]
+                ][:100]
+                extras["recent_ids"] = prev.get("recent", [])
+                extras["fresh_only"] = s.get("more", False) and a == "search"
+                extras["preferred_families"] = s.get("preferences", [])
             results = await call(
-                "get_menu" if f.get("restaurant_id") else "search_restaurants", **f, limit=max(count, 12)
+                "get_menu" if f.get("restaurant_id") else "search_restaurants",
+                **f,
+                **extras,
+                limit=max(count, 12),
             )
             hits = results["items"]
             if a == "replace":
                 hits = [d for d in hits if d["id"] != old["id"]]
             if not hits:
+                if extras.get("fresh_only"):
+                    return ask(
+                        "I’ve shown the distinct matches I found under these limits. Would you like to see other sizes or change the search?"
+                    )
                 if (
                     a in ("add", "search")
                     and not items
@@ -750,17 +888,35 @@ async def act(s):
                 answer["answer"]["data"]["candidates"] = visible
                 return answer
             if a == "search":
-                if not f.get("sort") and re.search(r"breakfast|lunch|dinner|snack|recommend", t):
-                    past = (await call("track_order"))["orders"]
-                    favourites = [
-                        d["id"] for o in past if o["status"] != "CANCELLED" for d in o["items"]
-                    ]
-                    eligible.sort(key=lambda d: -favourites.count(d["id"]))
+                visible = eligible[:count]
+                top = visible[0]
+                reason = labels.get(f.get("sort", ""), "Here are matching options")
+                if f.get("occasion"):
+                    reason = reasons[f["occasion"]]
+                    names = set()
+                    visible = []
+                    for d in eligible:
+                        if family(d) not in names:
+                            names.add(family(d))
+                            visible.append(d)
+                            if len(visible) == count:
+                                break
+                if "distance_km" in top:
+                    origin = "city centre" if s["profile"].get("lat") is None else "your saved location"
+                    reason = (
+                        (
+                            "Closest restaurants first"
+                            if f["proximity"] == "nearest"
+                            else "Highest restaurant ratings first"
+                        )
+                        + f", with each restaurant’s top-rated eligible dish. {top['restaurant']} has {top['restaurant_rating']} stars and is about {top['distance_km']} km from {origin}"
+                    )
+                portions = f" For {n} portions, ₹{top['price'] * n}." if n > 1 else ""
+                detail = f"My pick is {top['name']} from {top['restaurant']} for ₹{top['price']}. It’s rated {top['rating']}/5 and should arrive in about {top['eta']} minutes."
                 return reply(
                     "suggest",
-                    labels.get(f.get("sort", ""), "Here are matching options")
-                    + f". For {n} portion(s). Say “add the first” to review it.",
-                    dict(items=eligible[:count], quantity=n),
+                    f"{reason}. {detail}{portions} Say “add the first” to review it.",
+                    dict(items=visible, quantity=n),
                 )
             choice = eligible[0]
         change = (
