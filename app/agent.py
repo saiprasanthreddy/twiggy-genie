@@ -407,7 +407,7 @@ def grounded_filters(parsed, proposed, text):
     # A dietary label is not a restaurant cuisine. Keep its constraint in the diet field.
     if proposal.get("cuisine", "").casefold() in descriptors:
         proposal.pop("cuisine")
-    if query and set(query) <= descriptors:
+    if query and (set(query) <= descriptors or not set(query).intersection(catalog_terms)):
         proposal.pop("query")
     merged = {**proposal, **{k: v for k, v in parsed.items() if v}}
     for k, value in combine(parsed, proposal).items():
@@ -473,6 +473,9 @@ async def plan(s):
             temperature=0.1,
             max_tokens=512,
         )
+        if provider == "GROQ" and model.startswith("openai/gpt-oss-"):
+            # Reasoning and tool arguments share the response budget on these models.
+            body.update(max_tokens=2048, reasoning_effort="low")
         meal = s.get("filters", {}).get("occasion")
         if meal and s["action"] == "search":
             properties = body["tools"][0]["function"]["parameters"]["properties"]

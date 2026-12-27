@@ -199,3 +199,27 @@ def test_held_out_queries(client):
     assert choice["id"] == a["data"]["items"][1]["id"]
     cheaper = post(client, "Thoda sasta dikhao")
     assert all(d["price"] < choice["price"] for d in cheaper["data"]["items"])
+
+
+@pytest.mark.asyncio
+async def test_reasoning_budget_and_meal_query(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+
+    async def fake(self, url, **kwargs):
+        body = kwargs["json"]
+        assert body["max_tokens"] > 512 and body["reasoning_effort"] == "low"
+        fn = dict(name="search_restaurants", arguments=json.dumps({"query": "lunch show"}))
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"tool_calls": [{"function": fn}]}}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake)
+    s = agent.parse(dict(text="Bhai lunch dikhao, doodh nahi, teen sau ke andar", previous={}))
+    result = await agent.plan(s)
+    f = result["filters"]
+    assert not f.get("query") and f["occasion"] == "lunch"
+    assert f["budget"] == 300 and f["allergens"] == ["dairy"]
