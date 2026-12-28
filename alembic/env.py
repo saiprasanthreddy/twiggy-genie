@@ -5,6 +5,7 @@ from sqlalchemy.engine import make_url
 
 from alembic import context
 from app.db import build_engine, engine, meta
+from app.startup import initialize
 
 direct = os.getenv("TWIGGY_DIRECT_URL")
 host = engine.url.host or ""
@@ -24,10 +25,16 @@ def migrate(c):
         context.run_migrations()
 
 
-async def run():
+async def upgrade():
     async with engine.begin() as c:
         await c.run_sync(migrate)
-    await engine.dispose()
+
+
+async def run():
+    try:
+        await initialize(upgrade)
+    finally:
+        await engine.dispose()
 
 
 asyncio.run(run())

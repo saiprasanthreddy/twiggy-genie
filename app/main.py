@@ -25,12 +25,13 @@ from .commerce import Change, Menu, Profile, Result, Search, Strict, execute, to
 from .db import engine, messages, secret, seed, users, verify_catalog
 from .groups import install
 from .server import identity, mcp, transport
+from .startup import initialize
 from .web import mount
 
 
 @asynccontextmanager
 async def life(app):
-    await seed()
+    await initialize(seed)
     async with mcp.session_manager.run():
         yield
     await engine.dispose()
